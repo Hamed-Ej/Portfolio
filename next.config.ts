@@ -33,6 +33,12 @@ const nextConfig: NextConfig = {
         source: "/api/:path*",
         destination: `${backendUrl}/api/:path*`,
       },
+      {
+        // Uploaded images live on the Flask volume; proxy them when Next serves
+        // the site directly (no nginx in front, e.g. Freestyle).
+        source: "/uploads/:path*",
+        destination: `${backendUrl}/uploads/:path*`,
+      },
     ];
   },
 };

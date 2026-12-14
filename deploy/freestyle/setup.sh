@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Provision the portfolio (Next.js frontend + Flask API) on a Freestyle VM.
+#
+# Usage: sudo bash deploy/freestyle/setup.sh
+#
+# Idempotent: safe to re-run to deploy a new commit. State that must survive a
+# deploy (SQLite database, uploaded images) lives in /srv/data, never in the git
+# checkout.
+set -euo pipefail
+
+APP_DIR=${APP_DIR:-/srv/portfolio}
+DATA_DIR=${DATA_DIR:-/srv/data}
+REPO_URL=${REPO_URL:-https://github.com/Hamed-Ej/Portfolio.git}
+BRANCH=${BRANCH:-main}
+SITE_URL=${SITE_URL:-https://ejbari.me}
+BACKEND_PORT=${BACKEND_PORT:-5000}
+FRONTEND_PORT=${FRONTEND_PORT:-3000}
+
+log() { printf '\n==> %s\n' "$*"; }
+
+log "Installing system packages"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq python3-venv python3-pip git curl xz-utils ca-certificates procps
+
+log "Ensuring Node.js LTS (Next.js 16 needs >= 20.9)"
+NODE_MAJOR=$(node -v 2>/dev/null | sed 's/^v//' | cut -d. -f1 || true)
+if [ -z "${NODE_MAJOR}" ] || [ "${NODE_MAJOR}" -lt 20 ]; then
+  NODE_VER=$(curl -fsSL https://nodejs.org/dist/index.json \
+    | python3 -c "import sys,json;print([r['version'] for r in json.load(sys.stdin) if r['lts']][0])")
+  case "$(uname -m)" in
+    x86_64) NARCH=x64 ;;
+    aarch64 | arm64) NARCH=arm64 ;;
+    *) echo "unsupported arch $(uname -m)" >&2; exit 1 ;;
+  esac
+  curl -fsSL "https://nodejs.org/dist/${NODE_VER}/node-${NODE_VER}-linux-${NARCH}.tar.xz" -o /tmp/node.tar.xz
+  mkdir -p /usr/local/lib/nodejs
+  tar -xJf /tmp/node.tar.xz -C /usr/local/lib/nodejs
+  for bin in node npm npx; do
+    ln -sf "/usr/local/lib/nodejs/node-${NODE_VER}-linux-${NARCH}/bin/${bin}" "/usr/local/bin/${bin}"
+  done
+  rm -f /tmp/node.tar.xz
+fi
+node -v
+
+log "Syncing repository"
+if [ -d "${APP_DIR}/.git" ]; then
+  git -C "${APP_DIR}" fetch --depth 1 origin "${BRANCH}"
+  git -C "${APP_DIR}" reset --hard "origin/${BRANCH}"
+  git -C "${APP_DIR}" clean -fd -e node_modules -e .next -e .venv
+else
+  git clone --depth 1 --branch "${BRANCH}" "${REPO_URL}" "${APP_DIR}"
+fi
+
+log "Preparing persistent data dir ${DATA_DIR}"
+mkdir -p "${DATA_DIR}/uploads"
+# Seed the database from the copy tracked in the repo the first time only.
+if [ ! -f "${DATA_DIR}/blog.db" ] && [ -f "${APP_DIR}/backend/instance/blog.db" ]; then
+  cp "${APP_DIR}/backend/instance/blog.db" "${DATA_DIR}/blog.db"
+fi
+
+log "Creating .env (kept out of git)"
+if [ ! -f "${APP_DIR}/.env" ]; then
+  cat >"${APP_DIR}/.env" <<EOF
+SECRET_KEY=$(python3 -c 'import secrets;print(secrets.token_urlsafe(48))')
+JWT_SECRET=$(python3 -c 'import secrets;print(secrets.token_urlsafe(48))')
+ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+DATABASE_URL=sqlite:///${DATA_DIR}/blog.db
+UPLOAD_FOLDER=${DATA_DIR}/uploads
+CORS_ORIGINS=${SITE_URL},$(printf '%s' "${SITE_URL}" | sed 's#://#://www.#')
+MAX_UPLOAD_MB=10
+EOF
+  chmod 600 "${APP_DIR}/.env"
+  log "Wrote ${APP_DIR}/.env — edit it there to change admin credentials"
+fi
+
+log "Installing Python dependencies"
+[ -d "${APP_DIR}/.venv" ] || python3 -m venv "${APP_DIR}/.venv"
+"${APP_DIR}/.venv/bin/pip" install --quiet --upgrade pip
+"${APP_DIR}/.venv/bin/pip" install --quiet --no-cache-dir -r "${APP_DIR}/backend/requirements.txt"
+
+log "Building frontend"
+cd "${APP_DIR}"
+npm ci --no-audit --no-fund
+BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" \
+  NEXT_PUBLIC_SITE_URL="${SITE_URL}" \
+  npm run build
+# next output:standalone ships its own server.js; static assets must be copied in.
+rm -rf .next/standalone/.next/static .next/standalone/public
+cp -r .next/static .next/standalone/.next/static
+[ -d public ] && cp -r public .next/standalone/public
+
+log "Installing systemd units"
+sed -e "s#__APP_DIR__#${APP_DIR}#g" \
+  -e "s#__DATA_DIR__#${DATA_DIR}#g" \
+  -e "s#__BACKEND_PORT__#${BACKEND_PORT}#g" \
+  -e "s#__FRONTEND_PORT__#${FRONTEND_PORT}#g" \
+  -e "s#__SITE_URL__#${SITE_URL}#g" \
+  "${APP_DIR}/deploy/freestyle/portfolio-backend.service" >/etc/systemd/system/portfolio-backend.service
+sed -e "s#__APP_DIR__#${APP_DIR}#g" \
+  -e "s#__BACKEND_PORT__#${BACKEND_PORT}#g" \
+  -e "s#__FRONTEND_PORT__#${FRONTEND_PORT}#g" \
+  -e "s#__SITE_URL__#${SITE_URL}#g" \
+  "${APP_DIR}/deploy/freestyle/portfolio-frontend.service" >/etc/systemd/system/portfolio-frontend.service
+systemctl daemon-reload
+systemctl enable portfolio-backend portfolio-frontend >/dev/null
+systemctl restart portfolio-backend
+systemctl restart portfolio-frontend
+
+log "Waiting for services"
+for i in $(seq 1 30); do
+  if curl -fsS "http://127.0.0.1:${FRONTEND_PORT}/" >/dev/null 2>&1 \
+    && curl -fsS "http://127.0.0.1:${BACKEND_PORT}/healthz" >/dev/null 2>&1; then
+    log "Frontend on :${FRONTEND_PORT} and API on :${BACKEND_PORT} are up"
+    curl -fsS "http://127.0.0.1:${BACKEND_PORT}/api/status" && echo
+    exit 0
+  fi
+  sleep 2
+done
+
+log "Services did not come up in time; recent logs:"
+journalctl -u portfolio-backend -u portfolio-frontend -n 40 --no-pager || true
+exit 1

@@ -1,0 +1,20 @@
+[Unit]
+Description=Portfolio Next.js frontend
+After=network-online.target portfolio-backend.service
+Wants=network-online.target
+Requires=portfolio-backend.service
+
+[Service]
+Type=simple
+WorkingDirectory=__APP_DIR__/.next/standalone
+Environment=NODE_ENV=production
+Environment=PORT=__FRONTEND_PORT__
+Environment=HOSTNAME=0.0.0.0
+Environment=BACKEND_URL=http://127.0.0.1:__BACKEND_PORT__
+Environment=NEXT_PUBLIC_SITE_URL=__SITE_URL__
+ExecStart=/usr/local/bin/node server.js
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
