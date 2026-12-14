@@ -60,6 +60,11 @@ if [ ! -f "${DATA_DIR}/blog.db" ] && [ -f "${APP_DIR}/backend/instance/blog.db" 
 fi
 
 log "Creating .env (kept out of git)"
+# A seed file (scp'd to the VM) wins over generating defaults.
+if [ -f "${ENV_SEED:-/root/portfolio.env}" ]; then
+  install -m 600 "${ENV_SEED:-/root/portfolio.env}" "${APP_DIR}/.env"
+  log "Installed ${APP_DIR}/.env from ${ENV_SEED:-/root/portfolio.env}"
+fi
 if [ ! -f "${APP_DIR}/.env" ]; then
   cat >"${APP_DIR}/.env" <<EOF
 SECRET_KEY=$(python3 -c 'import secrets;print(secrets.token_urlsafe(48))')
