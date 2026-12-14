@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
 from .extensions import db
 
+
 def utcnow():
     return datetime.now(timezone.utc)
+
 
 class Post(db.Model):
     __tablename__ = "posts"
@@ -36,3 +38,24 @@ class Post(db.Model):
             d["content_md"] = self.content_md
             d["content_html"] = self.content_html
         return d
+
+
+class RevokedToken(db.Model):
+    """One row per logged-out JWT, so logout actually invalidates the token.
+
+    Shared through the database (not per-process memory), so it works with
+    multiple gunicorn workers.
+    """
+
+    __tablename__ = "revoked_tokens"
+    jti = db.Column(db.String(64), primary_key=True)
+    expires_at = db.Column(db.DateTime, nullable=False, index=True)
+
+
+class LoginAttempt(db.Model):
+    """Failed login timestamps, used by the database-backed throttling in throttle.py."""
+
+    __tablename__ = "login_attempts"
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(160), nullable=False, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)

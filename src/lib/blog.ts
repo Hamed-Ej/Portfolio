@@ -35,7 +35,7 @@ export async function fetchPosts(): Promise<Post[]> {
 
 export async function fetchPost(slug: string): Promise<Post | null> {
   try {
-    const res = await fetch(`${backendUrl}/api/posts/${slug}`, { next: { revalidate: 60 } });
+    const res = await fetch(`${backendUrl}/api/posts/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     return (await res.json()) as Post;
   } catch {

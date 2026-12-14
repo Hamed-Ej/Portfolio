@@ -1,16 +1,26 @@
-from flask import Flask, jsonify, send_from_directory
+from pathlib import Path
+
+from flask import Flask, jsonify, send_from_directory, request
 from flask_cors import CORS
-from .config import Config
+
+from .config import Config, validate_config
 from .extensions import db, migrate
-from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
+
 
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+    validate_config(app)
+
+    # No ProxyFix on purpose. The Next.js proxy forwards the request headers
+    # verbatim, so a client-supplied X-Forwarded-For would otherwise pick the
+    # throttle bucket (verified: spoofing it bypassed the login limit). Flask
+    # binds to loopback and the proxy is its only peer, so the socket address
+    # is the only trustworthy value; per-username throttling does the real
+    # brute-force work (see throttle.py).
+
     # instance folder for sqlite
-    import pathlib
-    pathlib.Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     origins = app.config.get("CORS_ORIGINS", [])
     CORS(app, origins=origins, supports_credentials=True)
@@ -18,41 +28,54 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
 
-    limiter = Limiter(get_remote_address, app=app, default_limits=[], storage_uri="memory://")
-
-    # ensure upload folder and admin hash
+    # ensure upload folder, admin hash, and fail loudly on a broken config
     from .auth import ensure_admin_hash
+
     ensure_admin_hash(app)
 
-    @app.route('/')
+    @app.route("/")
     def index():
-        return jsonify({'status': 'online', 'message': 'Hamed Ejbari Portfolio Backend API'})
+        return jsonify({"status": "online", "message": "Hamed Ejbari Portfolio Backend API"})
 
-    @app.route('/healthz')
+    @app.route("/healthz")
     def healthz():
-        return jsonify({'status': 'ok'})
+        return jsonify({"status": "ok"})
 
-    @app.route('/uploads/<path:filename>')
+    @app.route("/uploads/<path:filename>")
     def uploads(filename):
-        from pathlib import Path
-        folder = Path(app.config["UPLOAD_FOLDER"])
-        return send_from_directory(str(folder), filename)
+        # Even though the upload allowlist is images-only, never let a stored
+        # file be interpreted as an active document on this origin.
+        resp = send_from_directory(str(app.config["UPLOAD_FOLDER"]), filename)
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        resp.headers["Cache-Control"] = "public, max-age=604800"
+        return resp
 
     from .routes.data import data_bp
-    app.register_blueprint(data_bp, url_prefix='/api')
+    app.register_blueprint(data_bp, url_prefix="/api")
 
     from .routes.blog import blog_bp
-    app.register_blueprint(blog_bp, url_prefix='/api')
+    app.register_blueprint(blog_bp, url_prefix="/api")
 
     from .routes.admin import admin_bp
-    app.register_blueprint(admin_bp, url_prefix='/api/admin')
-
-    # rate limit login endpoint
-    limiter.limit("5/minute")(app.view_functions['admin_bp.login'])
+    app.register_blueprint(admin_bp, url_prefix="/api/admin")
 
     @app.errorhandler(413)
     def too_large(e):
         return jsonify({"error": "file too large"}), 413
+
+    @app.errorhandler(404)
+    def not_found(e):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "not found"}), 404
+        return e
+
+    @app.errorhandler(500)
+    def server_error(e):
+        app.logger.exception("unhandled error")
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "internal error"}), 500
+        return e
 
     # create tables if not exists (for sqlite simple; migrations preferred for prod)
     with app.app_context():
@@ -79,4 +102,3 @@ def create_app():
             app.logger.warning(f"DB init warning: {e}")
 
     return app
-

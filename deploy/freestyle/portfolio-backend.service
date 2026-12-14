@@ -5,14 +5,28 @@ Wants=network-online.target
 
 [Service]
 Type=simple
+User=portfolio
+Group=portfolio
 WorkingDirectory=__APP_DIR__/backend
 EnvironmentFile=__APP_DIR__/.env
 Environment=FLASK_DEBUG=0
 Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
 # Bound to loopback only: the Next.js server proxies /api/ and /uploads/.
 ExecStart=__APP_DIR__/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:__BACKEND_PORT__ --timeout 60 --access-logfile - --error-logfile - main:app
 Restart=always
 RestartSec=2
+
+# Contain the blast radius if the API is ever compromised.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+# SQLite database, uploads and the throttling table live here.
+ReadWritePaths=__DATA_DIR__
 
 [Install]
 WantedBy=multi-user.target

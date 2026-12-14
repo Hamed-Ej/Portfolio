@@ -1,3 +1,5 @@
+import os
+
 try:
     from app import create_app  # when run as `python main.py` inside backend/ or via gunicorn (WORKDIR /app)
 except ModuleNotFoundError:
@@ -6,5 +8,7 @@ except ModuleNotFoundError:
 app = create_app()
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
-
+    # Debug is opt-in: FLASK_DEBUG=1 python backend/main.py
+    # The Werkzeug debugger executes arbitrary code, so never enable it in prod.
+    debug = os.getenv("FLASK_DEBUG", "0").strip().lower() in ("1", "true", "yes", "on")
+    app.run(debug=debug, port=int(os.getenv("PORT", "5000")))

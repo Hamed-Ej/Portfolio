@@ -20,16 +20,17 @@ service in the same repo.
 8. [Build & run a production build](#build--run-a-production-build)
 9. [Deploy](#deploy)
 10. [CI](#ci)
-11. [Troubleshooting](#troubleshooting)
+11. [Security model](#security-model)
+12. [Troubleshooting](#troubleshooting)
 
 ## Stack
 
 | Part | Technology | Runs on |
 | --- | --- | --- |
-| Frontend | Next.js 16.3 (App Router, Turbopack), React 19, Tailwind CSS v4, framer-motion, next-themes | port `3000` |
-| Backend | Flask 3.1, SQLAlchemy 2 + SQLite, PyJWT, argon2, Flask-Limiter, markdown + bleach | port `5000` |
+| Frontend | Next.js 16.5 (App Router, Turbopack), React 19, Tailwind CSS v4, framer-motion, next-themes | port `3000` |
+| Backend | Flask 3.1, SQLAlchemy 2 + SQLite, PyJWT, argon2, markdown + bleach | port `5000` |
 | Blog rendering | Markdown stored in SQLite (`content_md`), rendered with react-markdown + remark-gfm + rehype-highlight; English/Farsi with RTL detection | frontend |
-| Hosting | One Freestyle VM (Ubuntu 24.04), two systemd services, TLS at the Freestyle edge | — |
+| Hosting | One Freestyle VM (Ubuntu 24.04), two unprivileged systemd services, TLS at the Freestyle edge | — |
 | CI | GitHub Actions: lint, typecheck, build, API smoke test | — |
 
 The browser only ever talks to the Next.js server. Next proxies `/api/*` and `/uploads/*` to
@@ -53,7 +54,7 @@ middleware.ts     guards /admin/* when the session cookie is missing
 public/           icons, manifest, static assets
 backend/
   main.py         Flask entrypoint (dev server + gunicorn target)
-  app/            create_app, config, models, auth, routes/{data,blog,admin}.py
+  app/            create_app, config, models, auth, throttle.py, routes/{data,blog,admin}.py
   instance/       blog.db (SQLite) and uploads/ — local state, not code
 deploy/freestyle/ deploy script, systemd units, remote shell wrapper, runbook
 .github/workflows/ci.yml
@@ -144,15 +145,21 @@ Copy `.env.example` → `.env`. The backend reads `.env` from the current workin
 
 | Variable | Default | Used by | Notes |
 | --- | --- | --- | --- |
-| `SECRET_KEY` | `dev-secret-change-me` | backend | JWT fallback secret; set a random 48-byte value |
+| `SECRET_KEY` | `dev-secret-change-me` | backend | JWT fallback secret. Production refuses to boot unless it (and `JWT_SECRET`) is a random value of 32+ chars |
 | `JWT_SECRET` | falls back to `SECRET_KEY` | backend | signs the 7-day `access_token` cookie |
+| `JWT_EXPIRES_HOURS` | `168` | backend | admin session lifetime |
 | `ADMIN_USERNAME` | `admin` | backend | login name |
-| `ADMIN_PASSWORD` | empty | backend | hashed in memory at startup; logged once so you can copy the hash |
+| `ADMIN_PASSWORD` | empty | backend | hashed in memory at startup; the hash is no longer written to the log |
 | `ADMIN_PASSWORD_HASH` | empty | backend | argon2 hash; wins over `ADMIN_PASSWORD`. **Admin login stays disabled if both are empty** |
+| `COOKIE_SECURE` | `1` | backend | `Secure` cookie flag. Set `0` only for plain `http://localhost` |
 | `DATABASE_URL` | `sqlite:///backend/instance/blog.db` | backend | absolute or relative; `postgres://` is normalised |
-| `UPLOAD_FOLDER` | `backend/instance/uploads` | backend | must be writable |
+| `UPLOAD_FOLDER` | `backend/instance/uploads` | backend | resolved to an absolute path at startup; must be writable |
 | `CORS_ORIGINS` | `https://ejbari.me,https://www.ejbari.me,http://localhost:3000` | backend | comma-separated, credentials allowed |
 | `MAX_UPLOAD_MB` | `10` | backend | request body cap |
+| `LOGIN_WINDOW_MINUTES` | `15` | backend | failed-login window |
+| `LOGIN_MAX_PER_USER` | `10` | backend | failed attempts per username per window → `429` |
+| `LOGIN_MAX_PER_IP` | `50` | backend | global cap per window (see note below) |
+| `ALLOW_INSECURE_SECRETS` | `0` | backend | `1` skips the secret check and the secure-cookie default. **Local dev/CI only** |
 | `BACKEND_URL` | `http://localhost:5000` | frontend | rewrite target for `/api/*` and `/uploads/*`; baked at **build** time |
 | `NEXT_PUBLIC_SITE_URL` | `https://ejbari.me` | frontend | canonical URLs in metadata/sitemap; baked at build time |
 
@@ -165,7 +172,13 @@ Copy `.env.example` → `.env`. The backend reads `.env` from the current workin
    (or immediately on a fresh request after a deploy).
 
 The cookie is httpOnly with a `csrf_token` companion; every mutating request must echo it in
-`X-CSRF-Token`. Login is rate limited to 5 attempts/minute.
+`X-CSRF-Token` (a request without the cookie is rejected, never allowed). Logout revokes the token
+server-side, so a copied cookie stops working immediately. Failed logins are throttled per username
+(10 per 15 min) and every attempt costs one argon2 verification, so the response time does not leak
+whether the username was right.
+
+Uploads accept PNG/JPEG/WebP/GIF only — SVG is refused because it is an active document and would be
+served from the site origin.
 
 ## Commands
 
@@ -231,7 +244,9 @@ as a VM path because of the colon.
 | `/srv/portfolio/.env` | secrets, mode 600, never in git |
 | `/srv/data/blog.db` | SQLite database — survives deploys |
 | `/srv/data/uploads/` | uploaded images — survive deploys |
-| `systemctl status portfolio-frontend portfolio-backend` | services |
+| `/srv/backups/` | daily `blog.db` + uploads snapshots, 14-day retention, mode 700 |
+| `systemctl status portfolio-frontend portfolio-backend` | services (both run as the unprivileged `portfolio` user) |
+| `systemctl list-timers portfolio-backup.timer` | nightly backup at 03:30 UTC |
 
 Logs: `freestyle vm exec portfolio --linux-user root -- bash /root/run.sh 'journalctl -u portfolio-frontend -n 100 --no-pager'`.
 
@@ -246,13 +261,34 @@ Logs: `freestyle vm exec portfolio --linux-user root -- bash /root/run.sh 'journ
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main`, on pull requests
 and on demand:
 
-- **Frontend** — `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm run build` (with no API, which
-  exercises the fallbacks).
-- **Backend** — installs `backend/requirements.txt`, imports the app, asserts `/healthz`,
-  `/api/status`, `/api/projects`, `/api/posts` return 200, and that admin login works with a seeded
-  password.
+- **Frontend** — `npm ci`, `npm audit --omit=dev`, `npm run lint`, `npx tsc --noEmit`, `npm run build`
+  (with no API, which exercises the fallbacks).
+- **Backend** — installs `backend/requirements.txt`, asserts the tracked seed database holds no
+  drafts, then imports the app and checks: the public endpoints return 200, admin login works,
+  a mutation without `X-CSRF-Token` is `403`, an `.svg` upload is `400`, an uploaded PNG is served
+  with `nosniff`, draft detail is `404` for anonymous callers, and the 11th bad login is `429`
+  (even with a spoofed `X-Forwarded-For`).
 
 CI does not deploy; deploys are local by design (`npm run deploy`), so no deploy key sits in GitHub.
+
+## Security model
+
+- **Secrets** — the app refuses to start with placeholder or short `SECRET_KEY`/`JWT_SECRET` unless
+  `ALLOW_INSECURE_SECRETS=1` (local dev and CI only).
+- **Admin session** — httpOnly + `SameSite=Lax` + `Secure` cookie with a JWT carrying a `jti`; logout
+  writes a revocation row, so replaying a stolen cookie fails. CSRF fails closed: a mutating request
+  with no `csrf_token` cookie is rejected.
+- **Login** — one argon2 verification per attempt (also for unknown usernames), per-username throttle
+  in SQLite (shared across gunicorn workers), `429` + `Retry-After`. `X-Forwarded-For` is ignored on
+  purpose: the Next.js proxy forwards it verbatim, so trusting it would let a client pick its own
+  throttle bucket.
+- **Content** — markdown is sanitised server-side with bleach (scripts, `javascript:` URLs stripped),
+  external links opening a new tab get `rel="noopener noreferrer"`, and drafts are invisible to
+  anonymous callers. The frontend sends a CSP, HSTS and `nosniff`; `/uploads` responses are served
+  with `Content-Security-Policy: default-src 'none'; sandbox`.
+- **Host** — both services run as the unprivileged `portfolio` user with `ProtectSystem=strict`,
+  `NoNewPrivileges` and a loopback-only API; `unattended-upgrades` is enabled and `/srv/data` is
+  backed up nightly.
 
 ## Troubleshooting
 

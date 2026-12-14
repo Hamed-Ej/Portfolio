@@ -6,6 +6,8 @@ Requires=portfolio-backend.service
 
 [Service]
 Type=simple
+User=portfolio
+Group=portfolio
 WorkingDirectory=__APP_DIR__/.next/standalone
 Environment=NODE_ENV=production
 Environment=PORT=__FRONTEND_PORT__
@@ -15,6 +17,18 @@ Environment=NEXT_PUBLIC_SITE_URL=__SITE_URL__
 ExecStart=/usr/local/bin/node server.js
 Restart=always
 RestartSec=2
+
+# Node never needs root; contain it in case a request-handling bug turns into
+# code execution.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+# ISR / prerender cache written at runtime by the standalone server.
+ReadWritePaths=__APP_DIR__/.next
 
 [Install]
 WantedBy=multi-user.target

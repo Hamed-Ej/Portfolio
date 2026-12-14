@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -23,6 +26,10 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # Fail on high/critical advisories in shipped (non-dev) dependencies.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Lint
         run: npm run lint
@@ -51,12 +58,29 @@ jobs:
 
       - run: pip install -r backend/requirements.txt
 
+      # The seed database is committed so first deploys have content. It must
+      # never carry drafts into a public repository.
+      - name: Seed database has no drafts
+        run: |
+          python - <<'PY'
+          import sqlite3
+          con = sqlite3.connect("backend/instance/blog.db")
+          drafts = con.execute(
+              "select count(*) from posts where status != 'published'"
+          ).fetchone()[0]
+          assert drafts == 0, f"{drafts} unpublished post(s) in the tracked seed database"
+          print("seed database: only published posts")
+          PY
+
       - name: Smoke test
         working-directory: backend
         env:
-          SECRET_KEY: ci-secret
+          SECRET_KEY: ci-secret-but-long-enough-for-local-only-use
+          JWT_SECRET: another-ci-secret-that-is-also-long-enough-here
           ADMIN_PASSWORD: ci-password
           DATABASE_URL: "sqlite:///:memory:"
+          ALLOW_INSECURE_SECRETS: "1"
+          COOKIE_SECURE: "0"
         run: |
           python - <<'PY'
           from app import create_app
@@ -72,4 +96,63 @@ jobs:
           login = client.post("/api/admin/login", json={"username": "admin", "password": "ci-password"})
           assert login.status_code == 200, login.data
           print("admin login -> 200")
+
+          csrf = client.get_cookie("csrf_token").value
+          payload = {"title": "ci post", "content_md": "hello", "status": "draft"}
+
+          # CSRF is fail-closed.
+          no_token = client.post("/api/admin/posts", json=payload)
+          assert no_token.status_code == 403, no_token.status_code
+          print("mutation without CSRF -> 403")
+
+          created = client.post("/api/admin/posts", json=payload, headers={"X-CSRF-Token": csrf})
+          assert created.status_code == 201, created.status_code
+          print("mutation with CSRF -> 201")
+
+          # SVG is an active document; it must not be uploadable.
+          from io import BytesIO
+          svg = client.post(
+              "/api/admin/upload",
+              data={"file": (BytesIO(b'<svg onload="alert(1)"/>'), "x.svg")},
+              headers={"X-CSRF-Token": csrf},
+              content_type="multipart/form-data",
+          )
+          assert svg.status_code == 400, svg.status_code
+          print("svg upload -> 400")
+
+          # A stored image must be downloadable (send_from_directory and the
+          # upload writer resolve the folder differently for relative paths).
+          png = client.post(
+              "/api/admin/upload",
+              data={"file": (BytesIO(b"\x89PNG\r\n\x1a\n" + b"0" * 32), "x.png")},
+              headers={"X-CSRF-Token": csrf},
+              content_type="multipart/form-data",
+          )
+          assert png.status_code == 200, png.status_code
+          served = client.get(png.get_json()["url"])
+          assert served.status_code == 200, served.status_code
+          assert served.headers["X-Content-Type-Options"] == "nosniff"
+          print("upload served with nosniff -> 200")
+
+          # Drafts stay private.
+          listing = client.get("/api/posts").get_json()
+          assert all(p["status"] == "published" for p in listing), listing
+          assert client.get("/api/posts/ci-post").status_code == 404
+          print("drafts hidden -> 404")
+
+          # Brute force is throttled (database-backed, so it works across workers).
+          codes = [
+              client.post("/api/admin/login", json={"username": "admin", "password": f"bad{i}"}).status_code
+              for i in range(10)
+          ]
+          assert codes == [401] * 10, codes
+          # A client-supplied X-Forwarded-For must not pick its own bucket
+          # (ProxyFix would make that possible again).
+          blocked = client.post(
+              "/api/admin/login",
+              json={"username": "admin", "password": "bad11"},
+              headers={"X-Forwarded-For": "9.9.9.9"},
+          )
+          assert blocked.status_code == 429, blocked.status_code
+          print("login throttling -> 429")
           PY

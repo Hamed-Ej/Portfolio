@@ -10,6 +10,8 @@ set -euo pipefail
 
 APP_DIR=${APP_DIR:-/srv/portfolio}
 DATA_DIR=${DATA_DIR:-/srv/data}
+BACKUP_DIR=${BACKUP_DIR:-/srv/backups}
+APP_USER=${APP_USER:-portfolio}
 REPO_URL=${REPO_URL:-https://github.com/Hamed-Ej/Portfolio.git}
 BRANCH=${BRANCH:-main}
 SITE_URL=${SITE_URL:-https://ejbari.me}
@@ -21,7 +23,19 @@ log() { printf '\n==> %s\n' "$*"; }
 log "Installing system packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq python3-venv python3-pip git curl xz-utils ca-certificates procps
+apt-get install -y -qq python3-venv python3-pip git curl xz-utils ca-certificates procps unattended-upgrades
+
+# Security updates install automatically; the services still run as an
+# unprivileged user, so a compromise does not land on root.
+cat >/etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF
+systemctl enable --now unattended-upgrades >/dev/null 2>&1 || true
+
+log "Ensuring unprivileged service user ${APP_USER}"
+id -u "${APP_USER}" >/dev/null 2>&1 || \
+  useradd --system --no-create-home --home-dir "${APP_DIR}" --shell /usr/sbin/nologin "${APP_USER}"
 
 log "Ensuring Node.js LTS (Next.js 16 needs >= 20.9)"
 NODE_MAJOR=$(node -v 2>/dev/null | sed 's/^v//' | cut -d. -f1 || true)
@@ -96,6 +110,11 @@ rm -rf .next/standalone/.next/static .next/standalone/public
 cp -r .next/static .next/standalone/.next/static
 [ -d public ] && cp -r public .next/standalone/public
 
+log "Handing ownership to ${APP_USER}"
+mkdir -p "${DATA_DIR}/uploads" "${APP_DIR}/.next/standalone/.next/cache"
+chown -R "${APP_USER}:${APP_USER}" "${APP_DIR}" "${DATA_DIR}"
+[ -f "${APP_DIR}/.env" ] && chmod 600 "${APP_DIR}/.env"
+
 log "Installing systemd units"
 sed -e "s#__APP_DIR__#${APP_DIR}#g" \
   -e "s#__DATA_DIR__#${DATA_DIR}#g" \
@@ -110,6 +129,36 @@ sed -e "s#__APP_DIR__#${APP_DIR}#g" \
   "${APP_DIR}/deploy/freestyle/portfolio-frontend.service" >/etc/systemd/system/portfolio-frontend.service
 systemctl daemon-reload
 systemctl enable portfolio-backend portfolio-frontend >/dev/null
+
+log "Installing daily backup (${BACKUP_DIR}, keep ${KEEP_DAYS:-14} days)"
+mkdir -p "${BACKUP_DIR}"
+chmod 700 "${BACKUP_DIR}"
+install -m 0755 "${APP_DIR}/deploy/freestyle/backup.sh" /usr/local/sbin/portfolio-backup
+cat >/etc/systemd/system/portfolio-backup.service <<EOF
+[Unit]
+Description=Back up the portfolio SQLite database and uploads
+
+[Service]
+Type=oneshot
+Environment=DATA_DIR=${DATA_DIR}
+Environment=BACKUP_DIR=${BACKUP_DIR}
+Environment=KEEP_DAYS=${KEEP_DAYS:-14}
+ExecStart=/usr/local/sbin/portfolio-backup
+EOF
+cat >/etc/systemd/system/portfolio-backup.timer <<'EOF'
+[Unit]
+Description=Daily portfolio backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now portfolio-backup.timer >/dev/null
+
 systemctl restart portfolio-backend
 systemctl restart portfolio-frontend
 

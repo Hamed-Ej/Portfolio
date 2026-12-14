@@ -1,7 +1,8 @@
 import re
 from flask import Blueprint, request, jsonify
 import markdown
-import bleach
+from bleach.sanitizer import Cleaner
+from bleach._vendor.html5lib.filters.base import Filter
 from ..extensions import db
 from ..models import Post
 
@@ -15,11 +16,35 @@ ALLOWED_PROTOCOLS = ["http","https","mailto"]
 _MD_STRIP_RE = re.compile(r"[#*`_>\[\]\(\)!]")
 _WS_RE = re.compile(r"\s+")
 
+
+class _LinkRelFilter(Filter):
+    """Force rel=noopener on links that open a new tab (reverse tabnabbing)."""
+
+    def __iter__(self):
+        for token in Filter.__iter__(self):
+            if token.get("type") == "StartTag" and token.get("name") == "a":
+                # bleach/sanitizer tokens key attributes as (namespace, name)
+                attrs = token.get("data")
+                if isinstance(attrs, dict) and (None, "target") in attrs:
+                    attrs[(None, "rel")] = "noopener noreferrer"
+            yield token
+
+
+_cleaner = Cleaner(
+    tags=ALLOWED_TAGS,
+    attributes=ALLOWED_ATTRS,
+    protocols=ALLOWED_PROTOCOLS,
+    strip=False,
+    filters=[_LinkRelFilter],
+)
+
+
 def md_to_html(md_text: str) -> str:
     # fenced_code without codehilite: frontend already highlights via rehype-highlight,
     # so skip per-request Pygments highlighting here
     html = markdown.markdown(md_text or "", extensions=["fenced_code","tables","toc"])
-    return bleach.clean(html, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, protocols=ALLOWED_PROTOCOLS, strip=False)
+    return _cleaner.clean(html)
+
 
 def excerpt_from_md(md_text: str, max_len=160):
     txt = _MD_STRIP_RE.sub(" ", md_text or "")
@@ -28,19 +53,19 @@ def excerpt_from_md(md_text: str, max_len=160):
         return txt
     return txt[:max_len-1].strip() + "…"
 
+
 @blog_bp.route("/posts", methods=["GET"])
 def list_posts():
     # public: only published, ordered published_at desc
-    status = request.args.get("status")
-    # ignore status param for anon, force published
     q = Post.query.filter_by(status="published").order_by(Post.published_at.desc(), Post.id.desc())
     try:
         limit = min(int(request.args.get("limit", 50)), 100)
-        offset = int(request.args.get("offset", 0))
-    except:
+        offset = max(int(request.args.get("offset", 0)), 0)
+    except (TypeError, ValueError):
         limit, offset = 50, 0
     posts = q.offset(offset).limit(limit).all()
     return jsonify([p.to_dict(include_content=False) for p in posts])
+
 
 @blog_bp.route("/posts/<slug>", methods=["GET"])
 def get_post(slug):
@@ -48,6 +73,7 @@ def get_post(slug):
     if not post:
         return jsonify({"error": "not found"}), 404
     return jsonify(post.to_dict(include_content=True))
+
 
 # for sitemap generation (server fetch, not public enumeration of drafts)
 @blog_bp.route("/posts-all-slugs", methods=["GET"])

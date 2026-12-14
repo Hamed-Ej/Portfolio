@@ -17,7 +17,10 @@ client ──TLS──> Freestyle edge ──http──> VM :3000  Next.js
 | `/srv/portfolio/.env` | secrets + DB paths, mode 600, not in git |
 | `/srv/data/blog.db` | SQLite database (survives deploys) |
 | `/srv/data/uploads/` | uploaded images (survives deploys) |
+| `/srv/backups/` | nightly `blog.db` + uploads snapshots, 14 days, mode 700 |
+| `portfolio` (user) | unprivileged account both services run as |
 | `deploy/freestyle/setup.sh` | provisioning + deploy script |
+| `deploy/freestyle/backup.sh` | installed as `/usr/local/sbin/portfolio-backup`, run by `portfolio-backup.timer` |
 | `deploy/freestyle/deploy.ps1` | local one-command CI/CD (`npm run deploy`) |
 | `deploy/freestyle/run.sh` | remote shell wrapper (the CLI eats `-x` args after `--`) |
 | `deploy/freestyle/*.service` | systemd units (`portfolio-backend`, `portfolio-frontend`) |
@@ -48,12 +51,33 @@ freestyle vm exec portfolio --linux-user root -- bash /root/setup.sh
 `npm run deploy` deploys from the local machine; nothing about the live site
 depends on a CI runner. GitHub Actions only validates pushes
 ([.github/workflows/ci.yml](../../.github/workflows/ci.yml): lint, typecheck,
-build, plus a backend smoke test that imports the Flask app and calls
-`/healthz`, `/api/status`, `/api/projects`, `/api/posts` and the admin login).
+build, an `npm audit --omit=dev` gate, plus backend checks for the public
+endpoints, CSRF `403`, SVG upload `400`, draft privacy, and login throttling).
 
-The script fetches `main`, reinstalls Python/Node deps, rebuilds Next, and
-restarts both services. The database and uploads are untouched because they
-live outside the checkout.
+The script fetches `main`, reinstalls Python/Node deps, rebuilds Next, hands
+ownership of the checkout and `/srv/data` to the `portfolio` user, and restarts
+both services. The database and uploads are untouched because they live outside
+the checkout.
+
+## Security posture of the VM
+
+- Both units run as `portfolio` (no login shell) with `ProtectSystem=strict`,
+  `ProtectHome`, `NoNewPrivileges`, `PrivateTmp`; the only writable paths are
+  `/srv/data` for the API and `.next/` for the frontend.
+- `unattended-upgrades` installs security patches daily; there is no `ufw`
+  because the Freestyle edge reaches `:3000` over the VM's public interface and
+  a naive default-deny rule would cut the site off.
+- The API binds `127.0.0.1:5000`; only Next can reach it, and it ignores
+  `X-Forwarded-For` on purpose (Next forwards that header verbatim).
+- Nightly backup at 03:30 UTC to `/srv/backups`, 14-day retention:
+
+  ```bash
+  freestyle vm exec portfolio --linux-user root -- bash /root/run.sh 'ls -lh /srv/backups && systemctl list-timers portfolio-backup.timer'
+  ```
+- `/srv/portfolio/.env` holds the secrets (`SECRET_KEY`, `JWT_SECRET`,
+  `ADMIN_*`); production refuses to boot if the two secrets are placeholders or
+  shorter than 32 characters. Generate them with
+  `python -c "import secrets;print(secrets.token_urlsafe(48))"`.
 
 ## Logs and status
 
@@ -109,8 +133,8 @@ since `_acme-challenge` delegation only covers the apex).
   dropped at the edge instead of getting a 301. Browsers upgrade to HTTPS on
   their own and HSTS is now sent, so this only affects clients that insist on
   cleartext. Putting the record behind the Cloudflare proxy would restore a
-  port-80 redirect, but then Flask's per-IP rate limiting would see Cloudflare
-  addresses instead of visitor addresses.
+  port-80 redirect, but it would also hide visitor addresses, and Flask's login
+  throttle (which counts per username, not per IP) gains nothing from that.
 - `autoDeleteSeconds` on the VM is 30 days of continuous pause/stop. It runs
   continuously, so this only matters if the site is stopped for a month.
 - The site and API share one VM; restarting the VM takes the site down for a
