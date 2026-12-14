@@ -122,9 +122,9 @@ Step "Deploy $sha to $Vm"
 # and the run.sh wrapper below.
 & freestyle vm scp ./deploy/freestyle/setup.sh "${Vm}:/root/setup.sh"
 if ($LASTEXITCODE -ne 0) { Die 'copying setup.sh to the VM failed' }
+& freestyle vm scp ./deploy/freestyle/run.sh "${Vm}:/root/run.sh"
+if ($LASTEXITCODE -ne 0) { Die 'copying run.sh to the VM failed' }
 
-$ensureRun = 'test -f /root/run.sh || printf ''#!/bin/bash\nexec bash -c "$1"\n'' > /root/run.sh'
-& freestyle vm exec $Vm --linux-user root -- bash -c $ensureRun 2>&1 | Out-Null
 & freestyle vm exec $Vm --linux-user root --timeout-ms 1800000 -- bash /root/setup.sh
 if ($LASTEXITCODE -ne 0) { Die 'server-side script failed; inspect with: freestyle vm exec portfolio --linux-user root -- bash /root/run.sh ''journalctl -u portfolio-frontend -n 100'' ' }
 
