@@ -18,6 +18,8 @@ client ──TLS──> Freestyle edge ──http──> VM :3000  Next.js
 | `/srv/data/blog.db` | SQLite database (survives deploys) |
 | `/srv/data/uploads/` | uploaded images (survives deploys) |
 | `deploy/freestyle/setup.sh` | provisioning + deploy script |
+| `deploy/freestyle/deploy.ps1` | local one-command CI/CD (`npm run deploy`) |
+| `deploy/freestyle/run.sh` | remote shell wrapper (the CLI eats `-x` args after `--`) |
 | `deploy/freestyle/*.service` | systemd units (`portfolio-backend`, `portfolio-frontend`) |
 
 ## Redeploy a new commit
