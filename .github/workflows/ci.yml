@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Lint, typecheck, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      # No backend runs here on purpose: every fetch in src/lib falls back
+      # gracefully, so a build with no API is exactly the "API is down" case.
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://ejbari.me
+
+  backend:
+    name: Import app, hit health endpoints
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - run: pip install -r backend/requirements.txt
+
+      - name: Smoke test
+        working-directory: backend
+        env:
+          SECRET_KEY: ci-secret
+          ADMIN_PASSWORD: ci-password
+          DATABASE_URL: sqlite:///:memory:
+        run: |
+          python - <<'PY'
+          from app import create_app
+
+          app = create_app()
+          client = app.test_client()
+          for path in ("/healthz", "/api/status", "/api/projects", "/api/posts"):
+              resp = client.get(path)
+              assert resp.status_code == 200, f"{path} -> {resp.status_code}"
+              print(f"{path} -> 200")
+
+          # Admin login must work with the seeded password.
+          login = client.post("/api/admin/login", json={"username": "admin", "password": "ci-password"})
+          assert login.status_code == 200, login.data
+          print("admin login -> 200")
+          PY

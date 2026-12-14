@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File deploy/freestyle/deploy.ps1"
   },
   "dependencies": {
     "clsx": "^2.1.1",
