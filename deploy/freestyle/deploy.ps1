@@ -6,7 +6,7 @@
   One command: gate locally, push, deploy on the VM, then prove the live site
   answers and is running the commit you just pushed.
 
-  Local  ──lint/typecheck/build──> push origin/main ──> VM build ──> https://ejbari.me
+  Local  --lint/typecheck/build--> push origin/main --> VM build --> https://ejbari.me
 
 .PARAMETER SkipChecks
   Skip the local lint/typecheck/build gate (deploy only).
@@ -100,7 +100,7 @@ $ahead = [int]((& git rev-list --count "origin/$Branch..HEAD") -join '').Trim()
 $behind = [int]((& git rev-list --count "HEAD..origin/$Branch") -join '').Trim()
 
 if ($behind -gt 0) {
-  Die "origin/$Branch has $behind commit(s) you do not have. Pull/rebase first — the VM builds from origin/$Branch."
+  Die "origin/$Branch has $behind commit(s) you do not have. Pull/rebase first - the VM builds from origin/$Branch."
 }
 
 if ($ahead -gt 0) {
