@@ -25,6 +25,12 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq python3-venv python3-pip git curl xz-utils ca-certificates procps unattended-upgrades
 
+# The checkout is handed to the unprivileged service user at the end of this
+# script, but deploys run git as root. Without this, every later deploy dies
+# with "detected dubious ownership in repository".
+git config --system --get-all safe.directory | grep -qxF "${APP_DIR}" || \
+  git config --system --add safe.directory "${APP_DIR}"
+
 # Security updates install automatically; the services still run as an
 # unprivileged user, so a compromise does not land on root.
 cat >/etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
