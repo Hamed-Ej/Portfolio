@@ -23,6 +23,8 @@ client ──TLS──> Freestyle edge ──http──> VM :3000  Next.js
 ## Redeploy a new commit
 
 ```bash
+# from the repo root; on Windows, `cd` first and use ./relative paths (the
+# CLI reads `C:\...` as a VM path because of the colon)
 freestyle vm scp ./deploy/freestyle/setup.sh portfolio:/root/setup.sh
 freestyle vm exec portfolio --linux-user root -- bash /root/setup.sh
 ```
@@ -73,3 +75,22 @@ freestyle tls list --vm portfolio
 freestyle tls create --domain ejbari.me --from public --to "vm=portfolio,port=3000"
 freestyle tls create --domain www.ejbari.me --from public --to "vm=portfolio,port=3000"
 ```
+
+Rule ids: `ejbari.me` → `tls-9a2c0b0ac45d445ebe98ff6a59a56ea3`,
+`www.ejbari.me` → `tls-a7fef84ec57a484a914927782a251933`. A wildcard
+`*.ejbari.me` certificate is also active (needed for the `www` certificate,
+since `_acme-challenge` delegation only covers the apex).
+
+## Known limits of this setup
+
+- The Freestyle edge serves HTTPS on 443 only; a plain `http://` request is
+  dropped at the edge instead of getting a 301. Browsers upgrade to HTTPS on
+  their own and HSTS is now sent, so this only affects clients that insist on
+  cleartext. Putting the record behind the Cloudflare proxy would restore a
+  port-80 redirect, but then Flask's per-IP rate limiting would see Cloudflare
+  addresses instead of visitor addresses.
+- `autoDeleteSeconds` on the VM is 30 days of continuous pause/stop. It runs
+  continuously, so this only matters if the site is stopped for a month.
+- The site and API share one VM; restarting the VM takes the site down for a
+  few seconds.
+
