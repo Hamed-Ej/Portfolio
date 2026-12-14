@@ -151,5 +151,36 @@ foreach ($path in $paths) {
   Ok "$Url$path -> 200"
 }
 
+# A page can answer 200 while the chunks it references are missing or stale (that
+# is exactly how a mixed build after a Next upgrade stayed invisible: the HTML
+# was fine, one chunk was not). Fetch every client chunk the pages reference.
+Step 'Verify client chunks'
+$assets = New-Object 'System.Collections.Generic.List[string]'
+foreach ($page in @('/', '/blog')) {
+  $html = (Invoke-WebRequest -Uri "$Url$page" -UseBasicParsing -TimeoutSec 15).Content
+  foreach ($m in [regex]::Matches($html, '(?<p>/_next/static/[A-Za-z0-9._/-]+\.js)')) {
+    $path = $m.Groups['p'].Value
+    if (-not $assets.Contains($path)) { $assets.Add($path) }
+  }
+}
+if ($assets.Count -eq 0) { Die 'no client chunks referenced by / or /blog; the build looks wrong' }
+$broken = @()
+foreach ($path in $assets) {
+  try {
+    $resp = Invoke-WebRequest -Uri "$Url$path" -UseBasicParsing -TimeoutSec 20
+    $type = [string]$resp.Headers['Content-Type']
+    if ([int]$resp.StatusCode -ne 200 -or $type -notmatch 'javascript' -or $resp.RawContentLength -lt 256) {
+      $broken += "$path ($($resp.StatusCode), $type, $($resp.RawContentLength) bytes)"
+    }
+  } catch {
+    $broken += "$path ($($_.Exception.Message))"
+  }
+}
+if ($broken.Count -gt 0) {
+  $broken | Select-Object -First 10 | ForEach-Object { Write-Host "    $_" }
+  Die "$($broken.Count) of $($assets.Count) client chunks are not served correctly; run a clean build"
+}
+Ok "$($assets.Count) client chunks served"
+
 $elapsed = [int]((Get-Date) - $started).TotalSeconds
 Write-Host "`nLive: $Url  (commit $sha, ${elapsed}s)`n" -ForegroundColor Green

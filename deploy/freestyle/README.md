@@ -34,8 +34,9 @@ npm run deploy
 ```
 
 That is [deploy.ps1](deploy.ps1): lint → typecheck → production build → push
-`main` → rebuild on the VM → assert the VM runs your commit and that
-`https://ejbari.me/`, `/api/status` and `/blog` answer 200. It refuses to run
+`main` → rebuild on the VM → assert the VM runs your commit, that
+`https://ejbari.me/`, `/api/status` and `/blog` answer 200, and that every
+client chunk those pages reference is served as JavaScript. It refuses to run
 on a dirty tree, on another branch, or when `origin/main` is ahead of you.
 Useful switches: `-SkipChecks` (deploy only), `-AllowDirty`, `-NoPush`.
 
@@ -54,10 +55,16 @@ depends on a CI runner. GitHub Actions only validates pushes
 build, an `npm audit --omit=dev` gate, plus backend checks for the public
 endpoints, CSRF `403`, SVG upload `400`, draft privacy, and login throttling).
 
-The script fetches `main`, reinstalls Python/Node deps, rebuilds Next, hands
-ownership of the checkout and `/srv/data` to the `portfolio` user, and restarts
-both services. The database and uploads are untouched because they live outside
-the checkout.
+The script fetches `main`, reinstalls Python/Node deps, rebuilds Next from a
+wiped `.next`, hands ownership of the checkout and `/srv/data` to the
+`portfolio` user, and restarts both services. The database and uploads are
+untouched because they live outside the checkout. The wipe matters: Turbopack's
+cache is keyed by compiler version, and reusing a previous release's cache
+across a Next upgrade emitted chunk filenames that collided with the old build
+while the code inside no longer matched, which browsers then cached as
+`immutable` for a year (`(0, n.useReducedMotion) is not a function` after
+16.3.4 → 16.5.1). `/_next/static` is now served `max-age=0, must-revalidate`,
+so a bad chunk costs one revalidation instead of sticking forever.
 
 ## Security posture of the VM
 

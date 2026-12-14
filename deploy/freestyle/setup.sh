@@ -107,6 +107,13 @@ log "Installing Python dependencies"
 
 log "Building frontend"
 cd "${APP_DIR}"
+# Turbopack keeps a persistent cache keyed by compiler version (.next/cache).
+# Building a new Next release on top of the previous one's cache emitted chunks
+# whose names collided with the old build's while their code no longer matched
+# the new module table; browsers then cached the mismatch for a year (the
+# "(0, n.useReducedMotion) is not a function" crash after 16.3.4 -> 16.5.1).
+# Always build from scratch: ~20s slower, no mixed artifacts.
+rm -rf .next
 npm ci --no-audit --no-fund
 BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" \
   NEXT_PUBLIC_SITE_URL="${SITE_URL}" \

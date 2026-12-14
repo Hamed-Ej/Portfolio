@@ -17,6 +17,18 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Build output lives under URLs that look content-addressed but are not
+        // stable across compiler upgrades: Turbopack hashes modules, so a Next
+        // bump can keep a chunk filename while changing its bytes. Serving
+        // those as `immutable` (Next's default) pins a stale or half-updated
+        // chunk in browsers for a year - that is what produced
+        // "(0, n.useReducedMotion) is not a function" after 16.3.4 -> 16.5.1.
+        // Revalidate instead: a fresh build costs one 304 round trip, a stale
+        // one heals on the next request.
+        source: "/_next/static/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

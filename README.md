@@ -218,9 +218,11 @@ It refuses to run unless you are on `main` with a clean tree and nothing unpushe
 1. gates locally — `npm run lint`, `npx tsc --noEmit`, `npm run build`;
 2. pushes `main`;
 3. copies `setup.sh`/`run.sh` to the VM and runs the deploy there: `git reset --hard origin/main`,
-   `npm ci`, `next build`, copy in the standalone assets, reinstall + restart both systemd units;
-4. verifies — the VM's commit must equal your local `HEAD`, and `https://ejbari.me/`,
-   `/api/status`, `/blog` must return 200.
+   `rm -rf .next`, `npm ci`, `next build`, copy in the standalone assets, reinstall + restart both
+   systemd units;
+4. verifies — the VM's commit must equal your local `HEAD`, `https://ejbari.me/`, `/api/status` and
+   `/blog` must return 200, and every client chunk those pages reference must be served as real
+   JavaScript (a page can answer 200 while a chunk it points at is missing).
 
 Typical run: ~90 s (build on the VM is most of it); `npm run deploy -- -SkipChecks` is ~55 s when CI
 already validated the commit. Other switches: `-AllowDirty`, `-NoPush`, `-Vm <slug>`, `-Url <url>`.
@@ -302,3 +304,5 @@ CI does not deploy; deploys are local by design (`npm run deploy`), so no deploy
 | `freestyle vm exec` prints its own help | the CLI parses `-x` words after `--`; wrap snippets with `/root/run.sh 'command -with -flags'` |
 | `scp` says “VM-to-VM copies are not supported” | a `C:\...` path was read as a VM path; use a relative `./path` from the repo root |
 | Site up but plain `http://` fails | the Freestyle edge only listens on 443; HSTS + browser upgrades cover normal visits |
+| `(0, n.useX) is not a function` in the console after a dependency upgrade | the browser is running a JS chunk from the previous build (Turbopack reuses chunk names across a Next upgrade, and `/_next/static` is cached). Hard-reload (Ctrl+Shift+R) or clear site data; the server now revalidates `/_next/static` and deploys build from a clean `.next` |
+| A deploy is green but a page crashes on a stale chunk | `npm run deploy` fetches every chunk the pages reference; if it passed, the artifact on the VM is good and the copy is in the user's cache |
