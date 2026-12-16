@@ -39,6 +39,9 @@ def create_app():
 
     @app.route("/healthz")
     def healthz():
+        from .monitor import touch
+
+        touch()
         return jsonify({"status": "ok"})
 
     @app.route("/uploads/<path:filename>")
@@ -100,5 +103,14 @@ def create_app():
                 db.session.commit()
         except Exception as e:
             app.logger.warning(f"DB init warning: {e}")
+
+    # Record this boot (and any downtime gap before it) for the admin dashboard.
+    with app.app_context():
+        try:
+            from .monitor import on_boot
+
+            on_boot()
+        except Exception as e:
+            app.logger.warning(f"server monitor boot: {e}")
 
     return app

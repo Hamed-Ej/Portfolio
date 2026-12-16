@@ -1,13 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MarkdownEditor } from './MarkdownEditor';
+import { getCsrf } from './ui';
 import { slugify } from '@/lib/utils';
 
-function getCsrf() {
-  const m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
-  return m ? decodeURIComponent(m[1]) : '';
+function isSafeCoverUrl(value: string): boolean {
+  const v = value.trim();
+  if (!v) return false;
+  if (v.startsWith('/') && !v.startsWith('//')) return true;
+  return v.startsWith('http://') || v.startsWith('https://');
 }
 
 export interface PostFormInitial {
@@ -33,7 +37,67 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [savedDraft, setSavedDraft] = useState<PostFormInitial | null>(null);
   const router = useRouter();
+  const draftKey = `portfolio:draft:${mode}:${initial.id ?? 'new'}`;
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as PostFormInitial;
+      const differs =
+        parsed.title !== initial.title ||
+        parsed.slug !== initial.slug ||
+        parsed.excerpt !== initial.excerpt ||
+        parsed.content_md !== initial.content_md ||
+        (parsed.cover_image || '') !== (initial.cover_image || '') ||
+        parsed.status !== (initial.status || 'draft') ||
+        (parsed.lang || 'en') !== (initial.lang || 'en');
+      if (differs) setSavedDraft(parsed);
+    } catch {
+      // ignore corrupt localStorage
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try {
+        const hasContent = title || slug || excerpt || content || cover;
+        if (!hasContent) return;
+        localStorage.setItem(
+          draftKey,
+          JSON.stringify({ title, slug, excerpt, content_md: content, cover_image: cover, status, lang }),
+        );
+      } catch {
+        // ignore quota errors
+      }
+    }, 400);
+    return () => clearTimeout(id);
+  }, [draftKey, title, slug, excerpt, content, cover, status, lang]);
+
+  function restoreDraft() {
+    if (!savedDraft) return;
+    setTitle(savedDraft.title || '');
+    setSlug(savedDraft.slug || '');
+    setAutoSlug(!savedDraft.slug);
+    setExcerpt(savedDraft.excerpt || '');
+    setContent(savedDraft.content_md || '');
+    setCover(savedDraft.cover_image || '');
+    setStatus(savedDraft.status || 'draft');
+    setLang(savedDraft.lang || 'en');
+    setSavedDraft(null);
+  }
+
+  function dismissDraft() {
+    setSavedDraft(null);
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      // ignore
+    }
+  }
 
   function onTitleChange(v: string) {
     setTitle(v);
@@ -52,6 +116,7 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
         headers: { 'X-CSRF-Token': getCsrf() },
         body: fd,
       });
+      if (res.status === 401) throw new Error('Session expired — please sign in again');
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Upload failed');
       setCover(data.url);
@@ -75,9 +140,15 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
         body: JSON.stringify(payload),
       });
+      if (res.status === 401) throw new Error('Session expired — please sign in again');
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Save failed (${res.status})`);
-      router.push('/admin');
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {
+        // ignore
+      }
+      router.push('/admin/posts');
       router.refresh();
     } catch (e: any) {
       setErr(e.message || 'Save error');
@@ -86,33 +157,54 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
   }
 
   return (
-    <div className="py-12 max-w-3xl">
-      <h1 className="text-3xl font-black tracking-tighter mb-6 uppercase">{mode === 'new' ? '// NEW_POST' : '// EDIT_POST'}</h1>
+    <div className="py-6 max-w-4xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <h1 className="text-3xl font-black tracking-tighter uppercase">{mode === 'new' ? '// NEW_POST' : '// EDIT_POST'}</h1>
+        {mode === 'edit' && initial.id ? (
+          <Link href={`/admin/preview/${initial.id}`} className="border border-gray-200 px-3 py-1.5 text-[10px] tracking-widest uppercase hover:border-foreground">
+            Preview →
+          </Link>
+        ) : null}
+      </div>
+
+      {savedDraft ? (
+        <div className="border border-foreground px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span className="tracking-widest uppercase">Unsaved local draft found for this form.</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={restoreDraft} className="bg-foreground text-background px-3 py-1 text-[10px] tracking-widest uppercase hover:opacity-90">
+              Restore
+            </button>
+            <button type="button" onClick={dismissDraft} className="border border-gray-200 px-3 py-1 text-[10px] tracking-widest uppercase hover:border-foreground">
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="space-y-6 border border-foreground p-6 bg-background">
         <div>
           <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Title</label>
-          <input value={title} onChange={(e) => onTitleChange(e.target.value)} placeholder="My first post about systems" className="w-full border border-gray-300 dark:border-gray-700 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" />
+          <input value={title} onChange={(e) => onTitleChange(e.target.value)} placeholder="My first post about systems" className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" />
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
           <div>
             <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Slug {autoSlug ? '(auto)' : ''}</label>
             <div className="flex gap-2">
-              <input value={slug} onChange={(e) => { setSlug(e.target.value); setAutoSlug(false); }} placeholder="my-first-post" className="flex-1 border border-gray-300 dark:border-gray-700 bg-background px-3 py-2 text-sm outline-none focus:border-foreground font-mono" />
-              <button type="button" onClick={() => setAutoSlug(!autoSlug)} className="border px-2 text-xs tracking-widest uppercase hover:bg-foreground hover:text-background">{autoSlug ? 'Auto' : 'Manual'}</button>
+              <input value={slug} onChange={(e) => { setSlug(e.target.value); setAutoSlug(false); }} placeholder="my-first-post" className="flex-1 border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground font-mono" />
+              <button type="button" onClick={() => setAutoSlug(!autoSlug)} className="border border-gray-200 px-2 text-xs tracking-widest uppercase hover:bg-foreground hover:text-background">{autoSlug ? 'Auto' : 'Manual'}</button>
             </div>
           </div>
           <div>
             <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Language</label>
-            <select value={lang} onChange={(e) => setLang(e.target.value)} className="w-full border border-gray-300 dark:border-gray-700 bg-background px-3 py-2 text-sm outline-none">
+            <select value={lang} onChange={(e) => setLang(e.target.value)} className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none">
               <option value="en">English — LTR</option>
               <option value="fa">فارسی — RTL (Lalezar)</option>
             </select>
           </div>
           <div>
             <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Status</label>
-            <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full border border-gray-300 dark:border-gray-700 bg-background px-3 py-2 text-sm outline-none">
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none">
               <option value="draft">Draft — private</option>
               <option value="published">Published — public</option>
             </select>
@@ -121,19 +213,28 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
 
         <div>
           <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Excerpt (140 chars, auto if empty)</label>
-          <input value={excerpt} onChange={(e) => setExcerpt(e.target.value)} placeholder="One-line summary…" className="w-full border border-gray-300 dark:border-gray-700 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" maxLength={300} />
+          <input value={excerpt} onChange={(e) => setExcerpt(e.target.value)} placeholder="One-line summary…" className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" maxLength={300} />
         </div>
 
         <div>
           <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Cover Image</label>
           <div className="flex gap-2">
-            <input value={cover} onChange={(e) => setCover(e.target.value)} placeholder="https://... or /uploads/xxx.webp" className="flex-1 border border-gray-300 dark:border-gray-700 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" />
-            <label className="border px-3 py-2 text-xs tracking-widest uppercase hover:bg-foreground hover:text-background cursor-pointer">
+            <input value={cover} onChange={(e) => setCover(e.target.value)} placeholder="https://... or /uploads/xxx.webp" className="flex-1 border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" />
+            <label className="border border-gray-200 px-3 py-2 text-xs tracking-widest uppercase hover:bg-foreground hover:text-background cursor-pointer">
               {uploading ? 'Uploading…' : 'Upload'}
               <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0])} disabled={uploading} />
             </label>
           </div>
-          {cover ? <div className="mt-2 text-xs text-gray-500 break-all">Preview: <a href={cover} target="_blank" className="underline">{cover}</a></div> : null}
+          {cover ? (
+            <div className="mt-2 text-xs text-gray-500 break-all">
+              Preview:{' '}
+              {isSafeCoverUrl(cover) ? (
+                <a href={cover.trim()} target="_blank" rel="noopener noreferrer" className="underline">{cover.trim()}</a>
+              ) : (
+                <span>invalid URL (only /uploads/… or http(s):// allowed)</span>
+              )}
+            </div>
+          ) : null}
         </div>
 
         <div>
@@ -144,13 +245,13 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
           <MarkdownEditor value={content} onChange={setContent} placeholder={lang === 'fa' ? '# سلام&#10;&#10;اینجا بنویسید...' : '# Hello&#10;&#10;Start writing...'} dir={lang === 'fa' ? 'rtl' : 'ltr'} />
         </div>
 
-        {err ? <div className="text-sm text-red-600 border border-red-200 bg-red-50 p-3">{err}</div> : null}
+        {err ? <div className="text-sm text-red-600 dark:text-red-400 border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-3">{err}</div> : null}
 
         <div className="flex gap-3">
           <button onClick={save} disabled={saving || !title.trim()} className="bg-foreground text-background px-6 py-2 text-xs tracking-widest uppercase hover:opacity-90 disabled:opacity-50">
             {saving ? 'Saving…' : mode === 'new' ? 'Publish' : 'Save'}
           </button>
-          <button type="button" onClick={() => router.push('/admin')} className="border border-gray-300 dark:border-gray-700 px-6 py-2 text-xs tracking-widest uppercase hover:border-foreground">
+          <button type="button" onClick={() => router.push('/admin')} className="border border-gray-200 px-6 py-2 text-xs tracking-widest uppercase hover:border-foreground">
             Cancel
           </button>
         </div>

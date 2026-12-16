@@ -133,3 +133,8 @@ a {
 .prose :where(blockquote):not(:where([class~="not-prose"] *)) { border-left: 2px solid var(--foreground); padding-left: 1em; color: var(--muted); }
 .prose :where(img):not(:where([class~="not-prose"] *)) { border: 1px solid var(--border); }
 
+/* Widen main container for the multi-column btop admin shell while keeping public pages max-w-5xl */
+main:has([data-admin-shell]) {
+  max-width: 80rem;
+}
+

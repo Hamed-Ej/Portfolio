@@ -41,13 +41,13 @@ export default function LoginPage() {
       <form onSubmit={submit} className="border border-foreground p-6 space-y-4 bg-background">
         <div>
           <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Username</label>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} required className="w-full border border-gray-300 dark:border-gray-700 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" placeholder="admin" />
+          <input value={username} onChange={(e) => setUsername(e.target.value)} required className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" placeholder="admin" />
         </div>
         <div>
           <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Password</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full border border-gray-300 dark:border-gray-700 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" placeholder="••••••••" />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" placeholder="••••••••" />
         </div>
-        {err ? <div className="text-sm text-red-600 border border-red-200 bg-red-50 p-2">{err}</div> : null}
+        {err ? <div className="text-sm text-red-600 dark:text-red-400 border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-2">{err}</div> : null}
         <button disabled={loading} className="w-full bg-foreground text-background py-2 text-xs tracking-widest uppercase hover:opacity-90 disabled:opacity-50">
           {loading ? 'Signing in…' : 'Sign In'}
         </button>
