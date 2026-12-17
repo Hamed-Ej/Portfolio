@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+/* rPDF brief palette (dark, primary). Scoped to the /projects/rpdf route only. */
+:root {
+  --rpdf-bg: #0d0b09;
+  --rpdf-titlebar: #110f0d;
+  --rpdf-toolbar: #17130f;
+  --rpdf-sidebar: #14110e;
+  --rpdf-statusbar: #15120f;
+  --rpdf-surface: #221c17;
+  --rpdf-surface-raised: #2d251e;
+  --rpdf-hairline: #30271f;
+  --rpdf-ink: #f3ece4;
+  --rpdf-muted: #9c8f83;
+  --rpdf-accent: #ff7a1a;
+  --rpdf-accent-hover: #ff8b38;
+  --rpdf-accent-active: #ec7014;
+  --rpdf-accent-text: #ffa45c;
+  --rpdf-accent-dim: #3e2515;
+  --rpdf-on-accent: #1a0d02;
+  --rpdf-focus: #ff9a4d;
+  --rpdf-highlight: #ffc857;
+  --rpdf-danger: #f26d6d;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --color-canvas: var(--rpdf-bg);
+  --color-titlebar: var(--rpdf-titlebar);
+  --color-toolbar: var(--rpdf-toolbar);
+  --color-sidebar: var(--rpdf-sidebar);
+  --color-statusbar: var(--rpdf-statusbar);
+  --color-surface: var(--rpdf-surface);
+  --color-surface-raised: var(--rpdf-surface-raised);
+  --color-hairline: var(--rpdf-hairline);
+  --color-ink: var(--rpdf-ink);
+  --color-muted: var(--rpdf-muted);
+  --color-accent: var(--rpdf-accent);
+  --color-accent-hover: var(--rpdf-accent-hover);
+  --color-accent-active: var(--rpdf-accent-active);
+  --color-accent-text: var(--rpdf-accent-text);
+  --color-accent-dim: var(--rpdf-accent-dim);
+  --color-on-accent: var(--rpdf-on-accent);
+  --color-focus: var(--rpdf-focus);
+  --color-highlight: var(--rpdf-highlight);
+  --color-danger: var(--rpdf-danger);
+
+  --radius-control: 9px;
+  --radius-panel: 10px;
+  --radius-page: 4px;
+}
+
+html.rpdf-html {
+  background-color: var(--rpdf-bg);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scroll-padding-top: 76px;
+}
+
+body.rpdf-root {
+  position: relative;
+  min-height: 100%;
+  background-color: var(--rpdf-bg);
+  color: var(--rpdf-ink);
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+.rpdf-root ::selection {
+  background-color: var(--rpdf-accent-dim);
+  color: var(--rpdf-ink);
+}
+
+.rpdf-root :focus-visible {
+  outline: 2px solid var(--rpdf-focus);
+  outline-offset: 2px;
+}
+
+/* Shared controls */
+@layer components {
+  .rpdf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: var(--radius-control);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+
+  .rpdf-btn-primary {
+    background-color: var(--rpdf-accent);
+    color: var(--rpdf-on-accent);
+  }
+
+  .rpdf-btn-primary:hover {
+    background-color: var(--rpdf-accent-hover);
+  }
+
+  .rpdf-btn-primary:active {
+    background-color: var(--rpdf-accent-active);
+  }
+
+  .rpdf-btn-secondary {
+    border: 1px solid var(--rpdf-hairline);
+    background-color: transparent;
+    color: var(--rpdf-ink);
+  }
+
+  .rpdf-btn-secondary:hover {
+    background-color: var(--rpdf-surface);
+    border-color: var(--rpdf-surface-raised);
+  }
+
+  .rpdf-kbd {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 3px 8px;
+    border: 1px solid var(--rpdf-hairline);
+    border-radius: 6px;
+    background-color: var(--rpdf-toolbar);
+    color: var(--rpdf-ink);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.rpdf-html {
+    scroll-behavior: auto;
+  }
+
+  .rpdf-root *,
+  .rpdf-root *::before,
+  .rpdf-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["framer-motion", "react-markdown", "next-themes"],
+    // The app has two root layouts ((site) and (rpdf)), so unmatched URLs need
+    // app/global-not-found.tsx to render a complete 404 document.
+    globalNotFound: true,
   },
   async headers() {
     return [
@@ -43,7 +46,10 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline'",
+              // React's dev-mode debugging needs eval(); production stays locked down.
+              process.env.NODE_ENV === "development"
+                ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+                : "script-src 'self' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data:",

@@ -3,11 +3,11 @@ import type { MetadataRoute } from "next";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || "https://ejbari.me";
   const now = new Date();
-  const routes: MetadataRoute.Sitemap = ["", "/about", "/projects", "/blog", "/contact"].map((r) => ({
+  const routes: MetadataRoute.Sitemap = ["", "/about", "/projects", "/blog", "/contact", "/projects/rpdf"].map((r) => ({
     url: `${base}${r || "/"}`,
     lastModified: now,
     changeFrequency: r === "/blog" ? "daily" : "monthly",
-    priority: r === "" ? 1 : r === "/blog" ? 0.9 : 0.7,
+    priority: r === "" ? 1 : r === "/blog" ? 0.9 : r === "/projects/rpdf" ? 0.8 : 0.7,
   }));
 
   // Include published blog posts (best-effort; falls back to static routes if backend is down)
