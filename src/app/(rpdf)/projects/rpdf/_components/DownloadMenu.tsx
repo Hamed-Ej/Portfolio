@@ -73,7 +73,7 @@ export function DownloadMenu({
               <span>
                 <span className="block font-medium text-ink">Windows installer</span>
                 <span className={metaClass}>
-                  {INSTALLER.name}, {INSTALLER.size}, no admin prompt
+                  {INSTALLER.name} · {INSTALLER.size}
                 </span>
               </span>
             </Menu.LinkItem>
@@ -89,7 +89,7 @@ export function DownloadMenu({
               <span>
                 <span className="block font-medium text-ink">Standalone executable</span>
                 <span className={metaClass}>
-                  {STANDALONE.name}, {STANDALONE.size}
+                  {STANDALONE.name} · {STANDALONE.size}
                 </span>
               </span>
             </Menu.LinkItem>
@@ -133,7 +133,7 @@ export function DownloadMenu({
               </span>
               <span>
                 <span className="block font-medium text-ink">Latest release</span>
-                <span className={metaClass}>On GitHub</span>
+                <span className={metaClass}>GitHub</span>
               </span>
             </Menu.LinkItem>
           </Menu.Popup>

@@ -21,9 +21,9 @@ const geist = localFont({
   display: "swap",
 });
 
-const title = "rPDF — A fast, minimal, native PDF reader for Windows";
+const title = "rPDF — Native PDF Reader for Windows";
 const description =
-  "rPDF is a fast, minimal, native PDF reader for Windows built in Rust with GPUI and hayro. Free and open source, with crisp tile-based rendering, smooth zoom, tabs, search, bookmarks, page themes, and focus mode.";
+  "rPDF is a native PDF reader for Windows built with Rust, GPUI, and hayro. Features include tile-based rendering, smooth zoom, tabs, text search, bookmarks, page themes, and Focus Mode.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     "Rust",
     "GPUI",
     "hayro",
-    "native app",
+    "native application",
     "open source",
   ],
   alternates: { canonical: CANONICAL_URL },
@@ -48,9 +48,9 @@ export const metadata: Metadata = {
     url: CANONICAL_URL,
     siteName: "rPDF",
     locale: "en_US",
-    title: "rPDF — A quiet place to read PDFs.",
+    title: "rPDF — Native PDF Reader for Windows",
     description:
-      "A fast, minimal, native PDF reader for Windows. Built in Rust with GPUI and hayro. Free and open source.",
+      "A native, open-source PDF reader for Windows. Built with Rust, GPUI, and hayro.",
     images: [
       {
         url: "/projects/rpdf/og-image.png",
@@ -62,9 +62,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "rPDF — A quiet place to read PDFs.",
+    title: "rPDF — Native PDF Reader for Windows",
     description:
-      "A fast, minimal, native PDF reader for Windows. Built in Rust with GPUI and hayro. Free and open source.",
+      "A native, open-source PDF reader for Windows. Built with Rust, GPUI, and hayro.",
     images: ["/projects/rpdf/og-image.png"],
   },
   robots: {
@@ -95,7 +95,7 @@ const jsonLd = {
   "@type": "SoftwareApplication",
   name: "rPDF",
   description:
-    "A fast, minimal, native PDF reader for Windows, built in Rust with GPUI and hayro.",
+    "rPDF is a native PDF reader for Windows, built with Rust, GPUI, and hayro.",
   operatingSystem: "Windows 10, Windows 11",
   applicationCategory: "UtilitiesApplication",
   softwareVersion: VERSION,

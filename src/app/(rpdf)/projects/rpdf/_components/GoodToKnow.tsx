@@ -7,59 +7,43 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { PLAN_URL } from "../_lib/release";
 
 const ITEMS: { id: string; title: string; body: ReactNode }[] = [
   {
     id: "editing",
-    title: "Editing and annotations",
-    body: "rPDF is not a PDF editor: no annotations, form filling, page editing, signing, or redaction.",
+    title: "PDF editing",
+    body: "rPDF is a reader, not a PDF editor. It does not support annotations, form filling, page editing, digital signatures, or redaction.",
   },
   {
     id: "ocr",
     title: "OCR",
-    body: "There is no image-to-text recognition.",
+    body: "Image-to-text recognition is not currently available.",
   },
   {
     id: "password",
-    title: "Password-protected PDFs",
-    body: (
-      <>
-        Not supported yet.{" "}
-        <code className="font-mono text-[13px] text-ink">Pdf::new_with_password</code> is listed
-        as future work in{" "}
-        <a
-          href={PLAN_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-accent-text underline underline-offset-2 hover:text-ink"
-        >
-          PLAN.md
-        </a>
-        .
-      </>
-    ),
+    title: "Password-protected documents",
+    body: "Opening password-protected PDFs is not currently supported.",
   },
   {
     id: "spread",
-    title: "Two-page spread view",
-    body: "Not available yet; planned.",
+    title: "Two-page view",
+    body: "A side-by-side, two-page spread layout is not currently available.",
   },
   {
     id: "sync",
-    title: "Cloud sync and accounts",
+    title: "Cloud synchronization",
     body: (
       <>
-        No cloud sync, accounts, or collaboration, and reading positions stay on one device.
-        Session state lives locally in{" "}
+        rPDF does not include cloud synchronization, user accounts, or collaboration features.
+        Reading positions are stored locally on the device in{" "}
         <code className="font-mono text-[13px] text-ink">%APPDATA%\rpdf\state.json</code>.
       </>
     ),
   },
   {
     id: "platforms",
-    title: "Other platforms",
-    body: "Windows 10 and 11 (64-bit) only. No macOS, Linux, mobile, web, or browser extension yet.",
+    title: "Platform support",
+    body: "Currently available for Windows 10 and 11 (64-bit). macOS, Linux, mobile, web, and browser extensions are not supported.",
   },
 ];
 

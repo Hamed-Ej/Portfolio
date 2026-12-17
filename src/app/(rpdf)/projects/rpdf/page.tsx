@@ -47,7 +47,6 @@ import { ContainerScroll } from "@/components/ui/container-scroll-animation";
 import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
 import { GlowingEffect } from "@/components/ui/glowing-effect";
 import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
-import { FlipWords } from "@/components/ui/flip-words";
 import { InfiniteMovingCards } from "@/components/ui/infinite-moving-cards";
 import { TracingBeam } from "@/components/ui/tracing-beam";
 import { Meteors } from "@/components/ui/meteors";
@@ -92,8 +91,8 @@ const FEATURES: {
   glow?: boolean;
 }[] = [
   {
-    title: "Truly native",
-    copy: "A GPU-rendered workspace on GPUI - no WebView, no bundled Chromium, no system PDF libraries.",
+    title: "Native architecture",
+    copy: "A GPU-rendered interface built with GPUI. No WebView, bundled Chromium, or system PDF libraries.",
     icon: <GridIcon className="size-5" />,
     glow: true,
     className: "sm:col-span-2 lg:col-span-4",
@@ -120,8 +119,8 @@ const FEATURES: {
     ),
   },
   {
-    title: "Sharp at every scale",
-    copy: "Pages rasterize as exact-scale tiles, so text stays crisp at any zoom.",
+    title: "High-resolution rendering",
+    copy: "Pages are rendered using tiles at the required scale, keeping text and graphics sharp across different zoom levels.",
     icon: <FitWidthIcon className="size-5" />,
     className: "lg:col-span-2",
     header: (
@@ -135,15 +134,12 @@ const FEATURES: {
           aria-hidden="true"
           className="h-[3px] w-36 rounded-full bg-gradient-to-r from-hairline via-accent to-highlight sm:w-44"
         />
-        <span className="font-mono text-[10.5px] tracking-[0.18em] text-muted uppercase">
-          exact-scale tiles
-        </span>
       </div>
     ),
   },
   {
-    title: "Smooth, anchored zoom",
-    copy: "Zoom eases between scales and keeps your place; wheel zoom anchors at the pointer. Presets from 50% to 400%, fit width, fit page, or custom.",
+    title: "Precise zoom controls",
+    copy: "Zoom from 50% to 400%, use Fit Width or Fit Page, or enter a custom value. Zoom remains anchored to your reading position.",
     icon: <ZoomIcon className="size-5" />,
     className: "lg:col-span-2",
     header: (
@@ -160,14 +156,14 @@ const FEATURES: {
           125%
         </span>
         <span className="rpdf-kbd rpdf-kbd-accent absolute top-3 right-3 z-10 text-[10px]">
-          Ctrl + wheel
+          Ctrl + Wheel
         </span>
       </div>
     ),
   },
   {
-    title: "Tabs & drag-and-drop",
-    copy: "Open PDFs from the picker, command line, or by dropping them on the window. Each tab keeps its own page, zoom, and search.",
+    title: "Tabs and drag-and-drop",
+    copy: "Open documents in separate tabs using the file picker, command line, or drag-and-drop. Each tab maintains its own page, zoom level, and search state.",
     icon: <FolderOpenIcon className="size-5" />,
     className: "lg:col-span-2",
     header: (
@@ -185,8 +181,8 @@ const FEATURES: {
     ),
   },
   {
-    title: "A sidebar for the whole document",
-    copy: "Pages, Outline, Bookmarks, and Search in one resizable rail. Thumbnails frame the current page in orange and jump on click.",
+    title: "Document sidebar",
+    copy: "Access Pages, Outline, Bookmarks, and Search from a single resizable sidebar. Page thumbnails indicate your current position and provide direct navigation.",
     icon: <ListIcon className="size-5" />,
     className: "lg:col-span-2",
     header: (
@@ -208,30 +204,23 @@ const FEATURES: {
     ),
   },
   {
-    title: "Search & copy",
-    copy: "Search with live results and amber highlights. Select text by drag or double/triple-click, then copy as plain text.",
+    title: "Text search and selection",
+    copy: "Find text with live search results and highlighted matches. Select text using the mouse and copy it as plain text.",
     icon: <SearchIcon className="size-5" />,
     className: "lg:col-span-2",
     header: (
-      <div className="flex min-h-[128px] flex-col justify-center gap-3 px-5 py-5">
+      <div className="flex min-h-[128px] flex-col justify-center px-5 py-5">
         <div className="flex items-center gap-2 rounded-xl border border-hairline bg-surface/70 px-3 py-2 text-xs text-muted">
           <SearchIcon className="size-3.5 text-accent-text" />
-          <span>highlights</span>
+          <span>Search</span>
           <span className="ml-auto font-mono text-[10.5px] text-accent-text">Ctrl+F</span>
         </div>
-        <p className="text-[13.5px] leading-[1.65] text-ink/90">
-          Live results with{" "}
-          <mark className="rounded-[4px] bg-highlight/20 px-1 py-0.5 text-highlight">
-            amber highlights
-          </mark>{" "}
-          and plain-text copy.
-        </p>
       </div>
     ),
   },
   {
     title: "Four page themes",
-    copy: "Normal, Dim, Dark, and Sepia for pages and thumbnails. The interface stays the same.",
+    copy: "Choose Normal, Dim, Dark, or Sepia for document pages and thumbnails. The application interface remains unchanged.",
     icon: <PageIcon className="size-5" />,
     className: "lg:col-span-2",
     header: (
@@ -252,8 +241,8 @@ const FEATURES: {
     ),
   },
   {
-    title: "Focus & fullscreen",
-    copy: "Focus mode hides the chrome but keeps the title bar. Fullscreen leaves only the page.",
+    title: "Focus mode and fullscreen",
+    copy: "Hide the toolbar, sidebar, and status bar with Focus Mode. Switch to fullscreen when you want the document to fill the screen.",
     icon: <FocusIcon className="size-5" />,
     className: "sm:col-span-2 lg:col-span-2",
     header: (
@@ -268,8 +257,8 @@ const FEATURES: {
     ),
   },
   {
-    title: "Keyboard-first",
-    copy: "Navigate, zoom, search, bookmark, toggle the sidebar, and switch themes by keyboard.",
+    title: "Keyboard controls",
+    copy: "Use keyboard shortcuts for navigation, zoom, search, bookmarks, themes, and window controls.",
     icon: <KeyboardIcon className="size-5" />,
     glow: true,
     className: "sm:col-span-2 lg:col-span-6",
@@ -289,24 +278,24 @@ const FEATURES: {
 
 const PERFORMANCE: { title: string; copy: string }[] = [
   {
-    title: "Off the UI thread.",
-    copy: "Pages render as exact-scale tiles on persistent worker pools, delivered in coalesced batches.",
+    title: "Background rendering",
+    copy: "Pages are rendered as exact-scale tiles using persistent worker pools. Results are delivered in batches to reduce unnecessary UI work.",
   },
   {
-    title: "Cheap frames.",
-    copy: "Cached layouts, shared strings, embedded icons, and idle-frame skipping keep chrome work small.",
+    title: "Efficient frame rendering",
+    copy: "Cached layouts, shared strings, embedded icons, and idle-frame skipping reduce the work required to draw the interface.",
   },
   {
-    title: "Bounded memory.",
-    copy: "LRU caches, lazy text extraction, trimmed search indexes, and immediate texture release when a tab closes.",
+    title: "Controlled memory usage",
+    copy: "LRU caches, lazy text extraction, trimmed search indexes, and immediate texture release when tabs close help keep memory usage bounded.",
   },
   {
-    title: "Fast pixel work.",
-    copy: "Page themes derive from cached light pixels with lookup tables and direct BGRA swizzles.",
+    title: "Optimized pixel processing",
+    copy: "Page themes use cached light pixels, lookup tables, and direct BGRA operations to reduce processing overhead.",
   },
   {
-    title: "A small binary.",
-    copy: "Thin LTO and symbol stripping keep the executable around 22 MB.",
+    title: "Compact executable",
+    copy: "Thin LTO and symbol stripping keep the release executable at approximately 22 MB.",
   },
 ];
 
@@ -324,12 +313,11 @@ const MARQUEE = [
   "hayro",
   "Geist",
   "MIT License",
-  "~22 MB executable",
-  "~8.1 MB installer",
+  "22 MB executable",
+  "8.1 MB installer",
   "Windows 10/11 x64",
   "No WebView",
   "No bundled Chromium",
-  "No system PDF libraries",
   "27 keyboard shortcuts",
 ];
 
@@ -551,7 +539,7 @@ export default function RpdfPage() {
                       <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-70 motion-reduce:hidden" />
                       <span className="relative inline-flex size-1.5 rounded-full bg-accent" />
                     </span>
-                    rPDF v0.0.1 is out
+                    rPDF v0.0.1 · Now available
                     <ArrowUpRight className="size-3.5" />
                     <span className="sr-only"> (opens in a new tab)</span>
                   </a>
@@ -568,28 +556,17 @@ export default function RpdfPage() {
                 id="hero-title"
                 className="mt-5 text-[42px] leading-[1] font-semibold tracking-[-0.045em] text-balance text-ink sm:text-[66px] lg:text-[80px]"
               >
-                A quiet place <span className="block">to <span className="text-gradient-accent">read PDFs.</span></span>
+                A PDF reader <span className="block">built for <span className="text-gradient-accent">Windows.</span></span>
               </h1>
 
               <p className="mx-auto mt-5 max-w-2xl text-[16.5px] leading-[1.7] text-muted sm:text-[18px]">
                 <TextGenerateEffect
-                  words="rPDF is a fast, minimal, native PDF reader for Windows — built in Rust with GPUI and hayro. A GPU-rendered window and a pure-Rust rasterizer."
+                  words="rPDF is a native PDF reader built with Rust, GPUI, and hayro. It combines a GPU-rendered interface with a pure-Rust PDF rendering engine."
                   duration={0.32}
                   stagger={0.02}
                   className="text-muted"
                 />{" "}
-                <span className="text-ink">No WebView. No bundled Chromium. No system PDF libraries.</span>
-              </p>
-
-              <p className="mt-3.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 font-mono text-[11px] tracking-[0.12em] text-accent-text uppercase sm:text-[11.5px]">
-                <span>Built in Rust</span>
-                <span aria-hidden="true" className="text-muted/70">/</span>
-                <span>Rendered on the GPU</span>
-                <span aria-hidden="true" className="text-muted/70">/</span>
-                <span className="sr-only">Made for reading.</span>
-                <span aria-hidden="true">
-                  <FlipWords words={["Made for reading.", "Quiet by design.", "Small on disk."]} />
-                </span>
+                <span className="text-ink">No WebView. No bundled Chromium. No external PDF libraries.</span>
               </p>
 
               <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
@@ -604,7 +581,7 @@ export default function RpdfPage() {
               </div>
 
               <p className="mt-4 text-[14px] leading-relaxed text-muted">
-                Free &amp; open source · MIT · ~8.1 MB installer · ~22 MB executable
+                Free &amp; open source · MIT License · 8.1 MB installer · 22 MB executable
               </p>
             </div>
 
@@ -618,11 +595,11 @@ export default function RpdfPage() {
                 titleComponent={
                   <>
                     <p className="font-mono text-[11px] tracking-[0.22em] text-accent-text uppercase">
-                      The actual app — not a mockup
+                      Application preview
                     </p>
                     <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
                       <p className="text-sm text-muted">
-                        rPDF v0.0.1 · Windows 10/11 x64 · QOI specification
+                        rPDF v0.0.1 · Windows 10/11 · QOI specification
                       </p>
                       <ScreenshotLightbox />
                     </div>
@@ -647,8 +624,7 @@ export default function RpdfPage() {
                 </div>
               </ContainerScroll>
               <figcaption className="mx-auto mt-4 max-w-2xl px-5 text-center text-[13.5px] leading-relaxed text-muted">
-                rPDF v0.0.1 reading the QOI specification in its dark theme. Drag sideways on
-                phones or open full size.
+                rPDF displaying the QOI specification in its dark interface.
               </figcaption>
             </figure>
           </section>
@@ -676,19 +652,19 @@ export default function RpdfPage() {
             <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-px bg-hairline lg:grid-cols-4">
               {[
                 {
-                  label: "Release executable",
+                  label: "Executable size",
                   value: <StatCounter value={22} prefix="~" suffix=" MB" />,
                 },
                 {
-                  label: "GPU-rendered UI",
+                  label: "GPU-rendered interface",
                   value: <StatCounter value={100} suffix="%" />,
                 },
                 {
-                  label: "WebViews or bundled browsers",
+                  label: "WebViews and bundled browsers",
                   value: <StatCounter value={0} />,
                 },
                 {
-                  label: "Free and open source",
+                  label: "License",
                   value: "MIT",
                 },
               ].map((fact) => (
@@ -720,12 +696,13 @@ export default function RpdfPage() {
               <Reveal>
                 <SectionHeading
                   id="problem-title"
-                  eyebrow="The idea"
-                  title="PDF readers shouldn't feel like browsers."
+                  eyebrow="Overview"
+                  title="A native approach to reading PDFs."
                 >
-                  Most PDF readers ship a browser inside an app. rPDF does not: a native
-                  GPU-rendered interface, a pure-Rust PDF renderer, and a ~22 MB executable.
-                  Open a PDF, read it, and stay on the page.
+                  Many desktop applications rely on embedded browser engines for their
+                  interface. rPDF takes a different approach: a native Rust application with a
+                  GPU-rendered interface and a pure-Rust PDF rendering engine. The result is an
+                  executable of approximately 22 MB.
                 </SectionHeading>
               </Reveal>
 
@@ -734,18 +711,18 @@ export default function RpdfPage() {
                   <Card className="gap-0 rounded-card border-hairline bg-titlebar/60 py-0">
                     <CardHeader className="px-5 pt-5 sm:px-6 sm:pt-6">
                       <span className="font-mono text-[10.5px] tracking-[0.2em] text-muted uppercase">
-                        The usual route
+                        Typical architecture
                       </span>
                       <CardTitle className="mt-1.5 text-lg font-medium tracking-[-0.02em]">
-                        A browser inside an app
+                        An embedded browser
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="px-5 pb-5 sm:px-6 sm:pb-6">
                       <ul className="mt-4 space-y-3 border-t border-hairline pt-4 text-sm leading-relaxed text-muted">
                         {[
-                          "A bundled web engine and runtime",
-                          "Browser process and WebView layers",
-                          "Pages drawn through web technology",
+                          "Bundled web engine and runtime",
+                          "Browser processes and WebView layers",
+                          "Interface rendered through web technologies",
                         ].map((item) => (
                           <li key={item} className="flex gap-2.5">
                             <MinusIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted/60" />
@@ -773,18 +750,18 @@ export default function RpdfPage() {
                     />
                     <CardHeader className="relative px-5 pt-5 sm:px-6 sm:pt-6">
                       <span className="font-mono text-[10.5px] tracking-[0.2em] text-accent-text uppercase">
-                        Native from the window down
+                        rPDF architecture
                       </span>
                       <CardTitle className="mt-1.5 text-lg font-medium tracking-[-0.02em]">
-                        rPDF
+                        Native application
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="relative px-5 pb-5 sm:px-6 sm:pb-6">
                       <ul className="mt-4 space-y-3 border-t border-hairline pt-4 text-sm leading-relaxed text-ink">
                         {[
                           "Native Rust executable, ~22 MB",
-                          "GPU-rendered with GPUI, no WebView",
-                          "Pages rendered by hayro, a pure-Rust PDF engine",
+                          "GPU-rendered interface using GPUI",
+                          "PDF rendering powered by hayro",
                         ].map((item) => (
                           <li key={item} className="flex gap-2.5">
                             <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" />
@@ -814,10 +791,11 @@ export default function RpdfPage() {
                 <SectionHeading
                   id="features-title"
                   eyebrow="Features"
-                  title="A full reading workflow, without the bloat."
+                  title="Everything you need to read and navigate PDFs."
                   align="center"
                 >
-                  Open a PDF, read it, find something, and pick up where you left off.
+                  Open documents, navigate pages, search text, manage bookmarks, and customize
+                  your reading view.
                 </SectionHeading>
               </Reveal>
 
@@ -856,10 +834,10 @@ export default function RpdfPage() {
               <Reveal>
                 <SectionHeading
                   id="deep-title"
-                  eyebrow="Inside rPDF"
-                  title="Designed around the page."
+                  eyebrow="Application details"
+                  title="A closer look at rPDF."
                 >
-                  Three details from the real rPDF v0.0.1 window.
+                  Three details from the current rPDF v0.0.1 interface.
                 </SectionHeading>
               </Reveal>
               <div className="mt-10 sm:mt-12">
@@ -884,9 +862,10 @@ export default function RpdfPage() {
                   <SectionHeading
                     id="performance-title"
                     eyebrow="Performance"
-                    title="Small, fast, and built to stay that way."
+                    title="How rPDF works."
                   >
-                    How rPDF is put together. No benchmarks, no invented numbers.
+                    A look at the implementation behind rPDF. No synthetic benchmark claims or
+                    unsupported performance figures.
                   </SectionHeading>
 
                   <div className="mt-8">
@@ -961,10 +940,11 @@ export default function RpdfPage() {
               <Reveal>
                 <SectionHeading
                   id="shortcuts-title"
-                  eyebrow="Shortcuts"
-                  title="Every action has a shortcut."
+                  eyebrow="Keyboard shortcuts"
+                  title="Keyboard shortcuts."
                 >
-                  Search by action or key, or filter by group. All 27 shortcuts in rPDF v0.0.1.
+                  Browse all 27 shortcuts available in rPDF v0.0.1. Search by action or key, or
+                  filter by category.
                 </SectionHeading>
               </Reveal>
 
@@ -973,9 +953,8 @@ export default function RpdfPage() {
               </div>
 
               <p className="mt-8 max-w-3xl border-t border-hairline pt-6 text-sm leading-[1.7] text-muted">
-                The page field jumps on <kbd className="rpdf-kbd">Enter</kbd>; the first digit
-                replaces the current value. <span className="text-ink">Enter zoom…</span> in the zoom
-                dropdown takes a custom percentage the same way.
+                The page field navigates when you press Enter. Typing a digit replaces the current
+                value. Custom zoom values can be entered directly in the zoom dropdown.
               </p>
             </div>
           </section>
@@ -994,14 +973,14 @@ export default function RpdfPage() {
                     id="download-title"
                     className="max-w-xl text-[30px] leading-[1.08] font-semibold tracking-[-0.04em] text-balance text-ink sm:text-[40px] lg:text-[46px]"
                   >
-                    Download rPDF{" "}
-                    <span className="text-gradient-accent">v0.0.1</span>
+                    Get rPDF for Windows.
                   </h2>
-                  <p className="mt-3.5 text-2xl font-medium tracking-[-0.02em] text-accent-text sm:text-[28px]">
-                    Read something quietly.
+                  <p className="mt-3.5 text-2xl font-medium tracking-[-0.02em] text-balance text-accent-text sm:text-[28px]">
+                    Version 0.0.1 · Windows 10/11 x64
                   </p>
                   <p className="mt-4 max-w-xl text-[15.5px] leading-[1.7] text-muted sm:text-base">
-                    Free and open source under the MIT License, built for Windows 10 and 11.
+                    Free and open source under the MIT License. Choose the installer or download
+                    the standalone executable.
                   </p>
 
                   <div className="relative mt-8 max-w-xl overflow-hidden rounded-card border border-hairline bg-titlebar/70 p-4 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset,0_32px_80px_-40px_rgba(0,0,0,0.9)] sm:p-5">
@@ -1072,8 +1051,8 @@ export default function RpdfPage() {
                   </p>
 
                   <p className="mt-5 text-[14px] leading-[1.7] text-muted">
-                    MIT licensed · Source on GitHub · No account needed. rPDF is local-first and
-                    never asks you to sign in.
+                    MIT licensed · Source on GitHub · No account required. Documents are processed
+                    locally.
                   </p>
                 </Reveal>
 
@@ -1087,7 +1066,7 @@ export default function RpdfPage() {
                         Install and uninstall
                       </CardTitle>
                       <CardDescription className="mt-2 text-sm leading-relaxed">
-                        Requires 64-bit Windows 10 or 11. No additional runtime needed.
+                        Requires 64-bit Windows 10 or 11. No additional runtime is required.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="px-5 pb-5 sm:px-6 sm:pb-6">
@@ -1096,12 +1075,15 @@ export default function RpdfPage() {
                           Run{" "}
                           <code className="font-mono text-[13px] break-all text-ink">
                             {INSTALLER.name}
-                          </code>
-                          . Installs per-user to{" "}
-                          <code className="font-mono text-[13px] break-all text-ink">
+                          </code>{" "}
+                          to install the application.
+                        </li>
+                        <li>
+                          Installs per-user to{" "}
+                          <code className="font-mono text-[13px] text-ink wrap-break-word">
                             %LOCALAPPDATA%\Programs\rPDF
                           </code>{" "}
-                          — no admin prompt.
+                          without requiring administrator privileges.
                         </li>
                         <li>Adds a Start Menu shortcut and an optional Desktop shortcut.</li>
                         <li>
@@ -1109,7 +1091,7 @@ export default function RpdfPage() {
                           <code className="font-mono text-[13px] text-ink">rpdf.exe</code> under
                           Windows App Paths.
                         </li>
-                        <li>Uninstall any time from Settings → Apps.</li>
+                        <li>Uninstall from Settings → Apps.</li>
                       </ol>
                     </CardContent>
                   </Card>
@@ -1117,7 +1099,7 @@ export default function RpdfPage() {
                   <Card className="gap-0 rounded-card border-hairline bg-titlebar/75 py-0 backdrop-blur">
                     <CardHeader className="px-5 pt-5 sm:px-6 sm:pt-6">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <CardTitle className="text-base">Verify the download</CardTitle>
+                        <CardTitle className="text-base">Verify your download</CardTitle>
                         <ExternalLink
                           href={CHECKSUMS_URL}
                           className="font-mono text-xs text-accent-text underline-offset-4 transition-colors duration-200 ease-out hover:underline"
@@ -1126,7 +1108,8 @@ export default function RpdfPage() {
                         </ExternalLink>
                       </div>
                       <CardDescription className="mt-2 text-sm leading-relaxed">
-                        Compare your download&apos;s SHA-256 hash with the value below.
+                        Use SHA-256 checksums to verify that your downloaded files match the
+                        published releases.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="px-5 pb-5 sm:px-6 sm:pb-6">
@@ -1187,10 +1170,11 @@ export default function RpdfPage() {
               <Reveal>
                 <SectionHeading
                   id="limits-title"
-                  eyebrow="Good to know"
-                  title="What it doesn't do yet."
+                  eyebrow="Current limitations"
+                  title="Current limitations."
                 >
-                  rPDF v0.0.1 is an early release. Here is what is not included yet.
+                  rPDF v0.0.1 is an early release. The following features are not currently
+                  supported.
                 </SectionHeading>
               </Reveal>
               <Reveal delay={0.1}>
@@ -1210,19 +1194,23 @@ export default function RpdfPage() {
                 <SectionHeading
                   id="open-source-title"
                   eyebrow="Open source"
-                  title="Open source, MIT licensed."
+                  title="Built in the open."
                 >
-                  Built with Rust. Contributions and feedback welcome.
+                  rPDF is released under the MIT License and built with Rust.
                 </SectionHeading>
                 <p className="mt-5 max-w-md text-[14.5px] leading-[1.7] text-muted">
-                  Source code, design notes, and release history live on GitHub. Read it, build
-                  it, or open an issue. Downloading and using rPDF never needs an account.
+                  The source code, design notes, and release history are available on GitHub.
+                  Explore the implementation, build the application yourself, or contribute through
+                  the issue tracker.
+                </p>
+                <p className="mt-3 max-w-md text-[14.5px] leading-[1.7] text-muted">
+                  No account is required to download or use rPDF.
                 </p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Button asChild>
                     <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
                       <GitHubIcon className="size-4" />
-                      View on GitHub
+                      View source code
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </Button>
@@ -1277,8 +1265,8 @@ export default function RpdfPage() {
                   </span>
                 </a>
                 <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">
-                  A fast, minimal, native PDF reader for Windows, built in Rust with GPUI and
-                  hayro. MIT licensed.
+                  A native PDF reader for Windows, built with Rust, GPUI, and hayro. Free and open
+                  source under the MIT License.
                 </p>
               </div>
 
@@ -1317,9 +1305,9 @@ export default function RpdfPage() {
             <Separator className="mt-10 bg-hairline" />
 
             <div className="mt-6 flex flex-col gap-3 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
-              <p>© 2026 hamed · rPDF is released under the MIT License.</p>
+              <p>© 2026 hamed · Released under the MIT License.</p>
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>Set in Geist</span>
+                <span>Geist</span>
                 <span aria-hidden="true">·</span>
                 <a
                   href="/projects/rpdf/OFL.txt"
@@ -1327,7 +1315,7 @@ export default function RpdfPage() {
                   rel="noopener noreferrer"
                   className="rounded-[6px] underline-offset-4 transition-colors duration-200 ease-out hover:text-ink hover:underline"
                 >
-                  SIL OFL
+                  SIL Open Font License
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
                 <span aria-hidden="true">·</span>

@@ -66,7 +66,7 @@ export function ShortcutsBrowser() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="e.g. zoom, bookmark, copy"
+              placeholder="Search by action or key..."
               autoComplete="off"
               className="h-12 rounded-xl border-hairline bg-titlebar pr-4 pl-10 text-[15px] shadow-[0_1px_0_0_rgba(255,255,255,0.03)_inset] placeholder:text-muted"
             />
@@ -97,11 +97,11 @@ export function ShortcutsBrowser() {
           <div className="flex w-full flex-wrap items-center justify-between gap-3 lg:w-auto lg:justify-end">
             <p aria-live="polite" className="font-mono text-[11.5px] tracking-[0.08em] text-muted">
               {isFiltered
-                ? `Showing ${visible.length} of ${SHORTCUTS.length} shortcuts`
+                ? `Showing ${visible.length} of ${SHORTCUTS.length}`
                 : `${SHORTCUTS.length} shortcuts`}
             </p>
             <Badge variant="outline" className="hidden border-hairline bg-titlebar/60 text-[11.5px] text-muted sm:inline-flex">
-              rPDF v0.0.1 · complete list
+              Complete shortcut reference · v0.0.1
             </Badge>
           </div>
         </div>
@@ -110,9 +110,7 @@ export function ShortcutsBrowser() {
       {grouped.length === 0 ? (
         <Card className="mt-6 gap-0 rounded-card border-hairline bg-titlebar/75 py-0">
           <CardContent className="px-5 py-6 sm:px-6 sm:py-8">
-            <p className="text-sm text-ink">
-              No shortcuts match &ldquo;{query.trim()}&rdquo;.
-            </p>
+            <p className="text-sm text-ink">No matching shortcuts.</p>
             <button
               type="button"
               onClick={clearFilters}

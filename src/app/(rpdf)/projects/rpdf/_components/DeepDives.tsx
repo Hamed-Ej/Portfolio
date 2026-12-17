@@ -8,52 +8,54 @@ const DIVES = [
   {
     id: "paper",
     index: "01",
-    title: "Paper at the center",
+    title: "Page themes and focus",
     icon: FileText,
     image: "/projects/rpdf/deep-paper.png",
     width: 1088,
     height: 680,
     alt: "rPDF window crop showing the title bar, toolbar, page tabs, and thumbnail sidebar framing the page.",
-    lead: "Normal, Dim, Dark, and Sepia themes keep pages comfortable day or night. The theme applies to pages and thumbnails, never the interface.",
-    body: "Focus mode (Ctrl+Shift+F) hides the toolbar, sidebar, and status bar but keeps your window frame. Presentation fullscreen (F11) leaves only the page. Esc exits either.",
+    lead: "Choose Normal, Dim, Dark, or Sepia for document pages and thumbnails. These settings affect document content, not the application interface.",
+    body: "Focus Mode (Ctrl+Shift+F) hides the toolbar, sidebar, and status bar while keeping the window frame. Presentation Fullscreen (F11) displays only the page.",
     points: [
-      "Normal, Dim, Dark, and Sepia page themes",
-      "Windowed focus mode and fullscreen presentation view",
-      "Toolbar compacts below 1160 px and goes minimal below 880 px",
+      "Four page themes",
+      "Focus Mode and Presentation Fullscreen",
+      "Responsive toolbar that adapts to window width",
     ],
   },
   {
     id: "sharp",
     index: "02",
-    title: "Sharp at every scale",
+    title: "Rendering and zoom",
     icon: ZoomIn,
     image: "/projects/rpdf/deep-sharp.png",
     width: 1048,
     height: 655,
     alt: "The QOI specification page rendered sharply at 170% zoom in rPDF, with crisp text and diagrams.",
-    lead: "Pages render as tiles at the exact effective scale (layout.scale × DPR), then draw at native pixel size once zoom settles. No blurry stretch.",
-    body: "Zoom eases between scales and keeps your place. Ctrl+wheel zoom anchors at the pointer and retargets mid-gesture.",
+    lead: "rPDF renders document pages as tiles at the effective display scale (layout scale × DPR). Tiles are drawn at their native pixel size once rendering settles, avoiding unnecessary image stretching.",
+    body: "Zoom transitions are eased and maintain the current reading position. Ctrl+Wheel zooms around the pointer and updates as you scroll.",
     points: [
-      "Fit width, fit page, and presets from 50% to 400%",
-      "15% steps on Ctrl+= and Ctrl+- with custom zoom entry",
-      "Eased zoom that respects reduced motion",
+      "Fit Width and Fit Page",
+      "Zoom presets from 50% to 400%",
+      "Custom zoom values",
+      "15% steps using Ctrl+= and Ctrl+-",
+      "Reduced-motion support",
     ],
   },
   {
     id: "reach",
     index: "03",
-    title: "Everything within reach",
+    title: "Document navigation",
     icon: PanelLeft,
     image: "/projects/rpdf/deep-reach.png",
     width: 640,
     height: 400,
     alt: "rPDF sidebar crop showing the Pages, Outline, and Bookmarks tabs and a thumbnail of the current page.",
-    lead: "Pages, Outline, Bookmarks, and Search share one resizable sidebar (196–340 px). Thumbnails frame the current page in orange and jump on click.",
-    body: "Search shows live results with amber highlights. Drag, double- or triple-click to select text, then copy it as plain text with Ctrl+C.",
+    lead: "Pages, Outline, Bookmarks, and Search are available from one resizable sidebar (196–340 px). Thumbnails indicate the current page and allow direct navigation.",
+    body: "Search provides live results with highlighted matches. Select text using the mouse and copy it with Ctrl+C.",
     points: [
-      "Live search results with clear highlights",
-      "Selection and plain-text copy",
-      "Every reading control has a shortcut",
+      "Live search results",
+      "Text selection and copying",
+      "Keyboard shortcuts for reading controls",
     ],
   },
 ];
@@ -96,7 +98,7 @@ export function DeepDives() {
                     <span className="size-2 rounded-full bg-muted/30" />
                   </span>
                   <span className="font-mono text-[10px] tracking-[0.18em] text-muted uppercase">
-                    Actual rPDF · crop {dive.index}
+                    Actual application · {dive.index}
                   </span>
                 </div>
                 <Image
@@ -109,7 +111,7 @@ export function DeepDives() {
                 />
               </div>
               <figcaption className="mt-3 px-1 text-[13px] leading-relaxed text-muted">
-                Cropped from the real rPDF v0.0.1 window.
+                Screenshots captured from rPDF v0.0.1.
               </figcaption>
             </figure>
 

@@ -25,7 +25,7 @@ export function ScreenshotLightbox() {
           <div className="flex items-center justify-between gap-4">
             <Dialog.Title className="flex items-center gap-2.5 text-sm font-medium">
               <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
-              rPDF v0.0.1 — screenshot
+              rPDF v0.0.1 — application preview
             </Dialog.Title>
             <Dialog.Close
               aria-label="Close screenshot"
@@ -35,7 +35,7 @@ export function ScreenshotLightbox() {
             </Dialog.Close>
           </div>
           <Dialog.Description className="sr-only">
-            Full-size view of the rPDF v0.0.1 window reading the QOI specification.
+            Full-size view of rPDF v0.0.1 displaying the QOI specification.
           </Dialog.Description>
           <div className="max-h-[78vh] overflow-auto overscroll-contain rounded-xl border border-hairline bg-canvas">
             <Image
