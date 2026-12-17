@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import { CheckIcon, CopyIcon } from "./icons";
 
 type CopyButtonProps = {
@@ -39,21 +47,34 @@ export function CopyButton({ value, label, className }: CopyButtonProps) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      aria-label={label}
-      className={
-        className ??
-        "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[7px] border border-hairline px-2.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface"
-      }
-    >
-      {copied ? (
-        <CheckIcon className="h-3.5 w-3.5 text-accent-text" />
-      ) : (
-        <CopyIcon className="h-3.5 w-3.5 text-muted" />
-      )}
-      <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
-    </button>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={copy}
+              aria-label={label}
+              className={cn(
+                "h-9 shrink-0 gap-1.5 rounded-xl px-2.5 text-xs",
+                className,
+              )}
+            />
+          }
+        >
+          {copied ? (
+            <CheckIcon className="h-3.5 w-3.5 text-accent-text" />
+          ) : (
+            <CopyIcon className="h-3.5 w-3.5 text-muted" />
+          )}
+          <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+        </TooltipTrigger>
+        <TooltipContent side="top">
+          {copied ? "Copied to clipboard" : "Copy to clipboard"}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

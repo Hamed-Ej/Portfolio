@@ -1,15 +1,19 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Accordion } from "@base-ui/react/accordion";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { PLAN_URL } from "../_lib/release";
-import { MinusIcon, PlusIcon } from "./icons";
 
 const ITEMS: { id: string; title: string; body: ReactNode }[] = [
   {
     id: "editing",
     title: "Editing and annotations",
-    body: "rPDF is not a PDF editor. There are no annotation tools, form filling, page editing, signing, or redaction features.",
+    body: "rPDF is not a PDF editor: no annotations, form filling, page editing, signing, or redaction.",
   },
   {
     id: "ocr",
@@ -21,9 +25,9 @@ const ITEMS: { id: string; title: string; body: ReactNode }[] = [
     title: "Password-protected PDFs",
     body: (
       <>
-        Password-protected PDFs are not supported yet.{" "}
-        <code className="font-mono text-[13px] text-ink">Pdf::new_with_password</code> is
-        listed as future work in{" "}
+        Not supported yet.{" "}
+        <code className="font-mono text-[13px] text-ink">Pdf::new_with_password</code> is listed
+        as future work in{" "}
         <a
           href={PLAN_URL}
           target="_blank"
@@ -39,15 +43,15 @@ const ITEMS: { id: string; title: string; body: ReactNode }[] = [
   {
     id: "spread",
     title: "Two-page spread view",
-    body: "A two-page or spread view is not available yet. It is planned.",
+    body: "Not available yet; planned.",
   },
   {
     id: "sync",
     title: "Cloud sync and accounts",
     body: (
       <>
-        There is no cloud sync, accounts, or collaboration, and reading positions do not sync
-        across devices. Session state stays local in{" "}
+        No cloud sync, accounts, or collaboration, and reading positions stay on one device.
+        Session state lives locally in{" "}
         <code className="font-mono text-[13px] text-ink">%APPDATA%\rpdf\state.json</code>.
       </>
     ),
@@ -55,32 +59,27 @@ const ITEMS: { id: string; title: string; body: ReactNode }[] = [
   {
     id: "platforms",
     title: "Other platforms",
-    body: "rPDF v0.0.1 is available for Windows 10 and Windows 11 (64-bit) only. There is no macOS, Linux, mobile, web, or browser-extension version yet.",
+    body: "Windows 10 and 11 (64-bit) only. No macOS, Linux, mobile, web, or browser extension yet.",
   },
 ];
 
 export function GoodToKnow() {
   return (
-    <Accordion.Root
-      multiple
-      className="rounded-panel border border-hairline bg-titlebar"
-    >
+    <Accordion multiple className="flex flex-col gap-3">
       {ITEMS.map((item) => (
-        <Accordion.Item key={item.id} className="border-b border-hairline last:border-b-0">
-          <Accordion.Header>
-            <Accordion.Trigger className="group flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium text-ink transition-colors duration-150 hover:bg-surface/60">
-              {item.title}
-              <span className="shrink-0 text-muted" aria-hidden="true">
-                <PlusIcon className="h-4 w-4 group-data-panel-open:hidden" />
-                <MinusIcon className="hidden h-4 w-4 group-data-panel-open:block" />
-              </span>
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <Accordion.Panel className="px-5 pb-5 text-sm leading-relaxed text-muted">
+        <AccordionItem
+          key={item.id}
+          value={item.id}
+          className="rounded-card border border-hairline bg-titlebar/70 px-5 transition-[border-color,background-color] duration-200 ease-out hover:border-hairline-strong data-[open]:border-accent/30 data-[open]:bg-titlebar sm:px-6"
+        >
+          <AccordionTrigger className="py-5 text-[15px] tracking-[-0.01em] sm:text-base">
+            {item.title}
+          </AccordionTrigger>
+          <AccordionContent className="pb-5 text-[14.5px] leading-[1.7] text-muted sm:text-[15px]">
             {item.body}
-          </Accordion.Panel>
-        </Accordion.Item>
+          </AccordionContent>
+        </AccordionItem>
       ))}
-    </Accordion.Root>
+    </Accordion>
   );
 }

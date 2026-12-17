@@ -113,6 +113,9 @@ export default function RpdfRootLayout({ children }: { children: React.ReactNode
   return (
     <html lang="en" className={`${geist.variable} rpdf-html`}>
       <body className="rpdf-root">
+        <noscript>
+          <style>{`.rpdf-reveal,.rpdf-textgen-word{opacity:1!important;transform:none!important;filter:none!important}`}</style>
+        </noscript>
         <div className="isolate flex min-h-screen flex-col">{children}</div>
         <script
           type="application/ld+json"

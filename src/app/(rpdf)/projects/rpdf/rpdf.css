@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* rPDF brief palette (dark, primary). Scoped to the /projects/rpdf route only. */
+/* rPDF brand palette (dark, warm). Scoped to the /projects/rpdf route only. */
 :root {
   --rpdf-bg: #0d0b09;
   --rpdf-titlebar: #110f0d;
@@ -9,9 +9,10 @@
   --rpdf-statusbar: #15120f;
   --rpdf-surface: #221c17;
   --rpdf-surface-raised: #2d251e;
-  --rpdf-hairline: #30271f;
+  --rpdf-hairline: #372e25;
+  --rpdf-hairline-strong: #4b3d31;
   --rpdf-ink: #f3ece4;
-  --rpdf-muted: #9c8f83;
+  --rpdf-muted: #b0a396;
   --rpdf-accent: #ff7a1a;
   --rpdf-accent-hover: #ff8b38;
   --rpdf-accent-active: #ec7014;
@@ -35,6 +36,7 @@
   --color-surface: var(--rpdf-surface);
   --color-surface-raised: var(--rpdf-surface-raised);
   --color-hairline: var(--rpdf-hairline);
+  --color-hairline-strong: var(--rpdf-hairline-strong);
   --color-ink: var(--rpdf-ink);
   --color-muted: var(--rpdf-muted);
   --color-accent: var(--rpdf-accent);
@@ -47,16 +49,119 @@
   --color-highlight: var(--rpdf-highlight);
   --color-danger: var(--rpdf-danger);
 
+  /* shadcn/ui tokens mapped onto the rPDF palette */
+  --color-background: var(--rpdf-bg);
+  --color-foreground: var(--rpdf-ink);
+  --color-card: var(--rpdf-titlebar);
+  --color-card-foreground: var(--rpdf-ink);
+  --color-popover: var(--rpdf-surface);
+  --color-popover-foreground: var(--rpdf-ink);
+  --color-primary: var(--rpdf-accent);
+  --color-primary-foreground: var(--rpdf-on-accent);
+  --color-secondary: var(--rpdf-surface);
+  --color-secondary-foreground: var(--rpdf-ink);
+  --color-muted-foreground: var(--rpdf-muted);
+  --color-accent-foreground: var(--rpdf-on-accent);
+  --color-destructive: var(--rpdf-danger);
+  --color-border: var(--rpdf-hairline);
+  --color-input: var(--rpdf-hairline);
+  --color-ring: var(--rpdf-focus);
+
   --radius-control: 9px;
   --radius-panel: 10px;
+  --radius-card: 16px;
   --radius-page: 4px;
+}
+
+@theme {
+  --animate-spotlight: spotlight 1.8s ease 0.25s 1 forwards;
+  --animate-meteor-effect: meteor 8s linear infinite;
+  --animate-scroll: scroll var(--animation-duration, 40s) var(--animation-direction, forwards) linear infinite;
+  --animate-tab-in: tab-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-pulse-dot: pulse-dot 2.4s ease-in-out infinite;
+  --animate-shine: shine 5.5s ease-in-out infinite;
+
+  @keyframes spotlight {
+    0% {
+      opacity: 0;
+      transform: translate(-72%, -62%) scale(0.5);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(-50%, -40%) scale(1);
+    }
+  }
+
+  @keyframes meteor {
+    0% {
+      transform: rotate(215deg) translateX(0);
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      transform: rotate(215deg) translateX(-620px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes tab-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 1;
+      box-shadow: 0 0 0 0 rgba(255, 122, 26, 0.55);
+    }
+    50% {
+      opacity: 0.75;
+      box-shadow: 0 0 0 5px rgba(255, 122, 26, 0);
+    }
+  }
+
+  @keyframes shine {
+    0%,
+    55% {
+      transform: translateX(-140%) skewX(-18deg);
+    }
+    100% {
+      transform: translateX(240%) skewX(-18deg);
+    }
+  }
 }
 
 html.rpdf-html {
   background-color: var(--rpdf-bg);
   color-scheme: dark;
   scroll-behavior: smooth;
-  scroll-padding-top: 76px;
+  scroll-padding-top: 84px;
 }
 
 body.rpdf-root {
@@ -71,8 +176,8 @@ body.rpdf-root {
 }
 
 .rpdf-root ::selection {
-  background-color: var(--rpdf-accent-dim);
-  color: var(--rpdf-ink);
+  background-color: var(--rpdf-accent);
+  color: var(--rpdf-on-accent);
 }
 
 .rpdf-root :focus-visible {
@@ -80,7 +185,25 @@ body.rpdf-root {
   outline-offset: 2px;
 }
 
-/* Shared controls */
+.rpdf-root::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.rpdf-root::-webkit-scrollbar-track {
+  background: #0a0806;
+}
+
+.rpdf-root::-webkit-scrollbar-thumb {
+  background: #2d251e;
+  border-radius: 9999px;
+  border: 2px solid #0a0806;
+}
+
+.rpdf-root::-webkit-scrollbar-thumb:hover {
+  background: #3e3228;
+}
+
 @layer components {
   .rpdf-btn {
     display: inline-flex;
@@ -89,54 +212,465 @@ body.rpdf-root {
     gap: 8px;
     min-height: 44px;
     padding: 0 20px;
-    border-radius: var(--radius-control);
-    font-size: 15px;
+    border-radius: 9999px;
+    font-size: 14px;
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
     transition:
-      background-color 150ms ease,
-      border-color 150ms ease,
-      color 150ms ease;
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      color 180ms ease-out,
+      box-shadow 180ms ease-out;
   }
 
   .rpdf-btn-primary {
     background-color: var(--rpdf-accent);
     color: var(--rpdf-on-accent);
+    box-shadow: 0 6px 24px -6px rgba(255, 122, 26, 0.65);
   }
 
   .rpdf-btn-primary:hover {
     background-color: var(--rpdf-accent-hover);
+    box-shadow: 0 8px 28px -6px rgba(255, 122, 26, 0.78);
   }
 
   .rpdf-btn-primary:active {
     background-color: var(--rpdf-accent-active);
+    box-shadow: 0 4px 18px -6px rgba(255, 122, 26, 0.6);
   }
 
   .rpdf-btn-secondary {
     border: 1px solid var(--rpdf-hairline);
-    background-color: transparent;
+    background-color: rgba(255, 255, 255, 0.02);
     color: var(--rpdf-ink);
   }
 
   .rpdf-btn-secondary:hover {
     background-color: var(--rpdf-surface);
-    border-color: var(--rpdf-surface-raised);
+    border-color: var(--rpdf-hairline-strong);
+  }
+
+  .rpdf-btn-secondary:active {
+    background-color: var(--rpdf-surface-raised);
   }
 
   .rpdf-kbd {
     display: inline-flex;
     align-items: center;
-    min-height: 26px;
-    padding: 3px 8px;
-    border: 1px solid var(--rpdf-hairline);
-    border-radius: 6px;
-    background-color: var(--rpdf-toolbar);
+    justify-content: center;
+    min-height: 28px;
+    padding: 4px 9px;
+    border: 1px solid #3a2f26;
+    border-bottom-color: #19130e;
+    border-radius: 7px;
+    background: linear-gradient(180deg, #2b221a 0%, #1b1510 100%);
+    box-shadow:
+      0 2px 0 #090705,
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
     color: var(--rpdf-ink);
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 12px;
+    font-weight: 500;
     line-height: 1.2;
     white-space: nowrap;
+  }
+
+  .rpdf-kbd-accent {
+    border-color: rgba(255, 122, 26, 0.45);
+    background: linear-gradient(180deg, #472a17 0%, #2a170b 100%);
+    color: #ffe1c4;
+  }
+
+  /* Soft warm light at the top edge of alternating sections. */
+  .rpdf-band-warm {
+    background-image:
+      linear-gradient(to bottom, rgba(255, 122, 26, 0.035), transparent 120px),
+      radial-gradient(ellipse 60% 90px at 50% 0%, rgba(255, 122, 26, 0.05), transparent 75%);
+  }
+
+  .bg-grid-warm {
+    background-image:
+      linear-gradient(to right, rgba(243, 236, 228, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(243, 236, 228, 0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  .bg-dot-warm {
+    background-image: radial-gradient(rgba(243, 236, 228, 0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  .mask-fade-edges {
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, black 35%, transparent 100%);
+  }
+
+  .text-gradient-warm {
+    background-image: linear-gradient(180deg, #fff8f0 0%, #ffe4c8 48%, #ffb06b 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-gradient-accent {
+    background-image: linear-gradient(100deg, #ff7a1a 0%, #ffc857 55%, #ffa45c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .noise-layer {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+
+  .ring-glow {
+    box-shadow:
+      0 0 0 1px rgba(255, 122, 26, 0.28),
+      0 20px 80px -30px rgba(255, 122, 26, 0.45);
+  }
+
+  .card-sheen {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .card-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      420px circle at 50% 0%,
+      rgba(255, 122, 26, 0.12),
+      transparent 65%
+    );
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .card-sheen:hover::after {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion: everything below is CSS-only (compositor/scroll-driven where possible)
+   so the route ships no animation runtime. Unsupported browsers get the final,
+   static state; reduced motion disables every effect.
+   --------------------------------------------------------------------------- */
+
+/* Scroll progress bar */
+.scroll-progress {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-progress {
+      display: block;
+      animation: rpdf-progress linear both;
+      animation-timeline: scroll(root block);
+      transform-origin: 0 50%;
+    }
+  }
+}
+
+@keyframes rpdf-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Scroll reveals (IntersectionObserver adds data-visible) */
+.rpdf-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.rpdf-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Word-by-word hero subhead reveal */
+.rpdf-textgen-word {
+  display: inline-block;
+  margin-right: 0.26em;
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(8px);
+  transition:
+    opacity var(--word-duration, 0.32s) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--word-duration, 0.32s) cubic-bezier(0.22, 1, 0.36, 1),
+    filter var(--word-duration, 0.32s) cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--word-index, 0) * var(--word-stagger, 22ms));
+}
+
+.rpdf-textgen[data-visible="true"] .rpdf-textgen-word {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+}
+
+/* Hero screenshot scroll animation */
+.rpdf-scroll-wrap {
+  view-timeline-name: --rpdf-hero-view;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rpdf-scroll-title,
+    .rpdf-scroll-window {
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --rpdf-hero-view;
+      animation-range: entry 8% entry 82%;
+    }
+
+    .rpdf-scroll-title {
+      animation-name: rpdf-scroll-title;
+    }
+
+    .rpdf-scroll-window {
+      animation-name: rpdf-scroll-window;
+      transform-origin: 50% 78%;
+    }
+  }
+}
+
+@keyframes rpdf-scroll-title {
+  from {
+    transform: translateY(22px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes rpdf-scroll-window {
+  from {
+    transform: perspective(1200px) rotateX(13deg) scale(0.94) translateY(30px);
+  }
+  to {
+    transform: perspective(1200px) rotateX(0deg) scale(1) translateY(0);
+  }
+}
+
+/* Performance pipeline tracing beam */
+.rpdf-tracing {
+  view-timeline-name: --rpdf-tracing;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rpdf-tracing-fill {
+      animation: rpdf-tracing linear both;
+      animation-timeline: --rpdf-tracing;
+      animation-range: entry 25% exit 55%;
+    }
+  }
+}
+
+@keyframes rpdf-tracing {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Hero background beams: dash sweep along the paths, paused offscreen */
+.rpdf-beam-path {
+  stroke-dasharray: 0.34 0.66;
+  stroke-dashoffset: 0.34;
+  animation: rpdf-beam-sweep var(--beam-duration, 9s) linear var(--beam-delay, 0s) infinite;
+}
+
+[data-paused="true"] .rpdf-beam-path {
+  animation-play-state: paused;
+}
+
+@keyframes rpdf-beam-sweep {
+  from {
+    stroke-dashoffset: 0.34;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* Flip words */
+.rpdf-flip-words {
+  display: inline-grid;
+  vertical-align: bottom;
+}
+
+.rpdf-flip-sizer {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.rpdf-flip-word {
+  grid-area: 1 / 1;
+  justify-self: center;
+  white-space: nowrap;
+  opacity: 0;
+  animation: rpdf-flip var(--flip-cycle, 7.8s) ease both;
+  animation-delay: calc(var(--flip-index, 0) * var(--flip-step, 2.6s));
+}
+
+@keyframes rpdf-flip {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+  4% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+    filter: blur(6px);
+  }
+}
+
+/* Moving border */
+.rpdf-border-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  offset-path: rect(0 100% 100% 0 round var(--rpdf-border-radius, 16px));
+  offset-rotate: 0deg;
+}
+
+.rpdf-border-run {
+  display: none;
+}
+
+@supports (offset-path: rect(0 1px 1px 0 round 1px)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rpdf-border-fallback {
+      display: none;
+    }
+
+    .rpdf-border-run {
+      display: block;
+    }
+
+    .rpdf-border-dot {
+      animation: rpdf-border-move linear infinite;
+    }
+  }
+}
+
+@keyframes rpdf-border-move {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* Download section collision beams */
+.rpdf-collision-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, transparent, var(--rpdf-accent), rgba(255, 200, 87, 0.8));
+  opacity: 0.6;
+  animation-name: rpdf-beam-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+[data-paused="true"] .rpdf-collision-beam {
+  animation-play-state: paused;
+}
+
+@keyframes rpdf-beam-fall {
+  from {
+    transform: translate3d(0, -220px, 0);
+  }
+  to {
+    transform: translate3d(0, 1600px, 0);
+  }
+}
+
+.rpdf-explosion {
+  position: absolute;
+  z-index: 20;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.rpdf-explosion-flash {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 64px;
+  height: 6px;
+  margin-left: -32px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, transparent, var(--rpdf-highlight), transparent);
+  filter: blur(2px);
+  animation: rpdf-explosion-flash 1.4s ease-out forwards;
+}
+
+@keyframes rpdf-explosion-flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.rpdf-spark {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, var(--rpdf-highlight), var(--rpdf-accent));
+  animation: rpdf-spark var(--spark-duration, 0.8s) ease-out forwards;
+}
+
+@keyframes rpdf-spark {
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--spark-x, 0px), var(--spark-y, 0px));
+    opacity: 0;
   }
 }
 
@@ -152,5 +686,44 @@ body.rpdf-root {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .rpdf-reveal,
+  .rpdf-textgen-word {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+
+  .rpdf-flip-word {
+    animation: none !important;
+    opacity: 0 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .rpdf-flip-sizer + .rpdf-flip-word {
+    opacity: 1 !important;
+  }
+
+  .rpdf-beam-path,
+  .rpdf-collision-beam,
+  .rpdf-explosion,
+  .rpdf-border-run,
+  .scroll-progress {
+    display: none !important;
+  }
+
+  .rpdf-border-fallback {
+    display: block !important;
+  }
+
+  .rpdf-scroll-title,
+  .rpdf-scroll-window,
+  .rpdf-tracing-fill {
+    animation: none !important;
+    transform: none !important;
+    clip-path: none !important;
   }
 }
