@@ -1,11 +1,27 @@
 {
-  "version": 1,
   "skills": {
+    "grill-me": {
+      "commit": "61703f8f71d668e40369940cc95e0d758d02e67b",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "installMode": "copy",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grilling": {
+      "commit": "61703f8f71d668e40369940cc95e0d758d02e67b",
+      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
+      "installMode": "copy",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "logo-designer": {
-      "source": "neonwatty/logo-designer-skill",
-      "sourceType": "github",
+      "computedHash": "438daeab2b9f7936141a5ad0e38ac47133fd6f469dff6700ff2589d19abb1459",
       "skillPath": "skills/logo-designer/SKILL.md",
-      "computedHash": "e356c75b171538a2452733c86034c619fafbc7c6368c99c2802b1e28a3b42acd"
+      "source": "neonwatty/logo-designer-skill",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
