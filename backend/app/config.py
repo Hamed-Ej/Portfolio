@@ -44,6 +44,10 @@ class Config:
     _upload = Path(os.getenv("UPLOAD_FOLDER", str(BASE_DIR / "instance" / "uploads")))
     UPLOAD_FOLDER = _upload if _upload.is_absolute() else (BASE_DIR / _upload).resolve()
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024
+    # Server-monitor heartbeat (seconds): an in-process thread stamps
+    # last_seen_at on this cadence so uptime tracking does not depend on someone
+    # having the admin dashboard open. Set to 0 to disable.
+    MONITOR_HEARTBEAT_SECONDS = float(os.getenv("MONITOR_HEARTBEAT_SECONDS", "30"))
     # Login throttling (shared through the database, so both gunicorn workers agree).
     # Per-IP counts are a coarse global cap: Flask only ever sees the Next.js
     # proxy as the peer, so a client cannot dodge the per-username budget.

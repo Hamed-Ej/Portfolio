@@ -113,4 +113,13 @@ def create_app():
         except Exception as e:
             app.logger.warning(f"server monitor boot: {e}")
 
+    # Keep the liveness stamp fresh even when nobody has the admin dashboard
+    # open; otherwise the next boot mistakes an idle evening for an outage.
+    try:
+        from .monitor import start_heartbeat
+
+        start_heartbeat(app)
+    except Exception as e:
+        app.logger.warning(f"server monitor heartbeat: {e}")
+
     return app

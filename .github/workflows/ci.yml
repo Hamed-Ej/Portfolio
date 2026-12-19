@@ -81,6 +81,7 @@ jobs:
           DATABASE_URL: "sqlite:///:memory:"
           ALLOW_INSECURE_SECRETS: "1"
           COOKIE_SECURE: "0"
+          MONITOR_HEARTBEAT_SECONDS: "0"
         run: |
           python - <<'PY'
           from app import create_app
@@ -156,3 +157,7 @@ jobs:
           assert blocked.status_code == 429, blocked.status_code
           print("login throttling -> 429")
           PY
+
+      - name: Monitor heartbeat tests
+        working-directory: backend
+        run: python -m unittest discover -s tests -v
