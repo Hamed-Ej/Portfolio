@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./projects/rpdf/rpdf.css";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import {
   CANONICAL_URL,
   INSTALLER,
@@ -18,6 +19,18 @@ const geist = localFont({
     { path: "./projects/rpdf/_fonts/Geist-SemiBold.ttf", weight: "600", style: "normal" },
   ],
   variable: "--font-geist",
+  display: "swap",
+});
+
+const vazirmatn = localFont({
+  src: [
+    {
+      path: "./projects/rpdf/_fonts/Vazirmatn-Variable.ttf",
+      weight: "100 900",
+      style: "normal",
+    },
+  ],
+  variable: "--font-vazirmatn",
   display: "swap",
 });
 
@@ -49,8 +62,7 @@ export const metadata: Metadata = {
     siteName: "rPDF",
     locale: "en_US",
     title: "rPDF — Native PDF Reader for Windows",
-    description:
-      "A native, open-source PDF reader for Windows. Built with Rust, GPUI, and hayro.",
+    description: "A native, open-source PDF reader for Windows. Built with Rust, GPUI, and hayro.",
     images: [
       {
         url: "/projects/rpdf/og-image.png",
@@ -63,8 +75,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "rPDF — Native PDF Reader for Windows",
-    description:
-      "A native, open-source PDF reader for Windows. Built with Rust, GPUI, and hayro.",
+    description: "A native, open-source PDF reader for Windows. Built with Rust, GPUI, and hayro.",
     images: ["/projects/rpdf/og-image.png"],
   },
   robots: {
@@ -84,18 +95,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0D0B09",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f6f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+  ],
   width: "device-width",
   initialScale: 1,
-  colorScheme: "dark",
+  colorScheme: "light dark",
 };
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "rPDF",
-  description:
-    "rPDF is a native PDF reader for Windows, built with Rust, GPUI, and hayro.",
+  description: "rPDF is a native PDF reader for Windows, built with Rust, GPUI, and hayro.",
   operatingSystem: "Windows 10, Windows 11",
   applicationCategory: "UtilitiesApplication",
   softwareVersion: VERSION,
@@ -111,12 +124,17 @@ const jsonLd = {
 
 export default function RpdfRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geist.variable} rpdf-html`}>
+    <html
+      lang="en"
+      dir="ltr"
+      data-locale="en"
+      suppressHydrationWarning
+      className={`${geist.variable} ${vazirmatn.variable} rpdf-html`}
+    >
       <body className="rpdf-root">
-        <noscript>
-          <style>{`.rpdf-reveal,.rpdf-textgen-word{opacity:1!important;transform:none!important;filter:none!important}`}</style>
-        </noscript>
-        <div className="isolate flex min-h-screen flex-col">{children}</div>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+          <div className="isolate flex min-h-screen flex-col">{children}</div>
+        </ThemeProvider>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

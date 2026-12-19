@@ -1,33 +1,39 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { CheckIcon, CopyIcon } from "./icons";
+import { Tooltip } from "@base-ui/react/tooltip";
+import { Check, Copy } from "lucide-react";
+import { Button } from "./ui/button";
 
 type CopyButtonProps = {
   value: string;
   label: string;
+  copyLabel: string;
+  copiedLabel: string;
+  copyTooltip: string;
+  copiedTooltip: string;
   className?: string;
 };
 
-export function CopyButton({ value, label, className }: CopyButtonProps) {
+export function CopyButton({
+  value,
+  label,
+  copyLabel,
+  copiedLabel,
+  copyTooltip,
+  copiedTooltip,
+  className,
+}: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
-  const timeout = useRef<number | null>(null);
+  const timer = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (timeout.current) window.clearTimeout(timeout.current);
+      if (timer.current !== null) window.clearTimeout(timer.current);
     };
   }, []);
 
-  async function copy() {
+  async function handleCopy() {
     try {
       await navigator.clipboard.writeText(value);
     } catch {
@@ -42,39 +48,40 @@ export function CopyButton({ value, label, className }: CopyButtonProps) {
       document.body.removeChild(el);
     }
     setCopied(true);
-    if (timeout.current) window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setCopied(false), 1800);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1800);
   }
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
+    <Tooltip.Provider delay={150}>
+      <Tooltip.Root>
+        <Tooltip.Trigger
           render={
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={copy}
+              onClick={handleCopy}
               aria-label={label}
-              className={cn(
-                "h-9 shrink-0 gap-1.5 rounded-xl px-2.5 text-xs",
-                className,
-              )}
+              className={className ? `rp-copy-btn ${className}` : "rp-copy-btn"}
             />
           }
         >
           {copied ? (
-            <CheckIcon className="h-3.5 w-3.5 text-accent-text" />
+            <Check className="size-3.5 text-jade" aria-hidden="true" />
           ) : (
-            <CopyIcon className="h-3.5 w-3.5 text-muted" />
+            <Copy className="size-3.5" aria-hidden="true" />
           )}
-          <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
-        </TooltipTrigger>
-        <TooltipContent side="top">
-          {copied ? "Copied to clipboard" : "Copy to clipboard"}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+          <span aria-live="polite">{copied ? copiedLabel : copyLabel}</span>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Positioner side="top" sideOffset={6} className="z-50">
+            <Tooltip.Popup className="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
+              {copied ? copiedTooltip : copyTooltip}
+            </Tooltip.Popup>
+          </Tooltip.Positioner>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   );
 }
