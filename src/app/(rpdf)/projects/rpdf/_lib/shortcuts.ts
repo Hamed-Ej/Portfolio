@@ -1,96 +1,222 @@
-export type ShortcutGroupId =
-  | "tabs"
-  | "reading"
-  | "zoom"
-  | "sidebar"
-  | "search"
-  | "selection";
+import type { Locale, ShortcutGroupId } from "./content";
 
-export const SHORTCUT_GROUPS: { id: ShortcutGroupId; label: string }[] = [
-  { id: "tabs", label: "Tabs & files" },
-  { id: "reading", label: "Reading" },
-  { id: "zoom", label: "Zoom" },
-  { id: "sidebar", label: "Sidebar & view" },
-  { id: "search", label: "Search" },
-  { id: "selection", label: "Selection" },
+export type ShortcutGroup = Exclude<ShortcutGroupId, "all">;
+
+export const SHORTCUT_GROUP_IDS: ShortcutGroupId[] = [
+  "all",
+  "tabs",
+  "reading",
+  "zoom",
+  "sidebar",
+  "search",
+  "selection",
 ];
 
-export type Shortcut = {
-  group: ShortcutGroupId;
+export const SHORTCUT_GROUPS: ShortcutGroup[] = [
+  "tabs",
+  "reading",
+  "zoom",
+  "sidebar",
+  "search",
+  "selection",
+];
+
+export type ShortcutDef = {
+  id: string;
+  group: ShortcutGroup;
+  action: Record<Locale, string>;
   keys: string[];
-  action: string;
 };
 
 // Exact list from the rPDF README.
-export const SHORTCUTS: Shortcut[] = [
+export const SHORTCUTS: ShortcutDef[] = [
   // Tabs & files
-  { group: "tabs", keys: ["Ctrl+O", "Ctrl+T", "+"], action: "Open a PDF in a new tab" },
-  { group: "tabs", keys: ["Ctrl+W"], action: "Close the current tab" },
-  { group: "tabs", keys: ["Ctrl+Tab", "Ctrl+Shift+Tab"], action: "Switch between tabs" },
+  {
+    id: "open",
+    group: "tabs",
+    keys: ["Ctrl+O", "Ctrl+T", "+"],
+    action: { en: "Open a PDF in a new tab", fa: "باز کردن PDF در زبانه جدید" },
+  },
+  {
+    id: "close",
+    group: "tabs",
+    keys: ["Ctrl+W"],
+    action: { en: "Close the current tab", fa: "بستن زبانه فعلی" },
+  },
+  {
+    id: "switch-tabs",
+    group: "tabs",
+    keys: ["Ctrl+Tab", "Ctrl+Shift+Tab"],
+    action: { en: "Switch between tabs", fa: "رفتن به زبانه بعدی / قبلی" },
+  },
 
   // Reading
-  { group: "reading", keys: ["←", "→", "↑", "↓"], action: "Navigate between pages" },
   {
+    id: "page-arrows",
+    group: "reading",
+    keys: ["←", "→", "↑", "↓"],
+    action: { en: "Navigate between pages", fa: "رفتن به صفحه قبلی یا بعدی" },
+  },
+  {
+    id: "page-keys",
     group: "reading",
     keys: ["Page Up", "Page Down", "Home", "End"],
-    action: "Navigate through the document",
+    action: { en: "Navigate through the document", fa: "صفحه قبلی / بعدی / اول / آخر" },
   },
-  { group: "reading", keys: ["Wheel"], action: "Scroll through the document" },
   {
+    id: "scroll",
+    group: "reading",
+    keys: ["Wheel"],
+    action: { en: "Scroll through the document", fa: "پیمایش روان سند" },
+  },
+  {
+    id: "scrollbar",
     group: "reading",
     keys: ["Scrollbar drag", "Track click"],
-    action: "Navigate directly through the document",
+    action: { en: "Navigate directly through the document", fa: "جابه‌جایی مستقیم در سند" },
   },
   {
+    id: "back-link",
     group: "reading",
     keys: ["Alt+←"],
-    action: "Return to the previous page after following a link",
+    action: {
+      en: "Return to the previous page after following a link",
+      fa: "بازگشت به صفحه قبل از دنبال کردن لینک",
+    },
   },
   {
+    id: "escape",
     group: "reading",
     keys: ["Esc"],
-    action: "Exit fullscreen or focus mode, close search, or clear the selection",
+    action: {
+      en: "Exit fullscreen or focus mode, close search, or clear the selection",
+      fa: "خروج از حالت تمام‌صفحه یا تمرکز، بستن جست‌وجو یا لغو انتخاب متن",
+    },
   },
 
   // Zoom
   {
+    id: "zoom-step",
     group: "zoom",
     keys: ["Ctrl+=", "Ctrl+-"],
-    action: "Zoom in or out (15% steps)",
+    action: { en: "Zoom in or out (15% steps)", fa: "افزایش یا کاهش بزرگ‌نمایی با گام‌های ۱۵ درصدی" },
   },
-  { group: "zoom", keys: ["Ctrl+Wheel"], action: "Zoom around the pointer" },
-  { group: "zoom", keys: ["Ctrl+0"], action: "Fit Width" },
   {
+    id: "zoom-pointer",
+    group: "zoom",
+    keys: ["Ctrl+Wheel"],
+    action: { en: "Zoom around the pointer", fa: "بزرگ‌نمایی حول موقعیت نشانگر ماوس" },
+  },
+  {
+    id: "fit-width",
+    group: "zoom",
+    keys: ["Ctrl+0"],
+    action: { en: "Fit Width", fa: "تنظیم متناسب با عرض صفحه" },
+  },
+  {
+    id: "zoom-menu",
     group: "zoom",
     keys: ["Zoom dropdown"],
-    action: "Select a preset, Fit Width, Fit Page, or enter a custom value",
+    action: {
+      en: "Select a preset, Fit Width, Fit Page, or enter a custom value",
+      fa: "انتخاب مقادیر آماده از ۵۰ تا ۴۰۰ درصد، تنظیم عرض یا کل صفحه و ورود مقدار دلخواه",
+    },
   },
 
   // Sidebar & view
-  { group: "sidebar", keys: ["Ctrl+B"], action: "Toggle the sidebar" },
-  { group: "sidebar", keys: ["Ctrl+D"], action: "Bookmark the current page" },
-  { group: "sidebar", keys: ["Ctrl+Shift+D"], action: "Switch page themes" },
-  { group: "sidebar", keys: ["Ctrl+Shift+F"], action: "Toggle Focus Mode" },
-  { group: "sidebar", keys: ["F11"], action: "Toggle Presentation Fullscreen" },
-  { group: "sidebar", keys: ["↑", "↓"], action: "Navigate sidebar page selection" },
-  { group: "sidebar", keys: ["Enter"], action: "Open the selected page" },
-  { group: "sidebar", keys: ["Esc"], action: "Return focus to the document" },
+  {
+    id: "sidebar",
+    group: "sidebar",
+    keys: ["Ctrl+B"],
+    action: { en: "Toggle the sidebar", fa: "باز یا بسته کردن نوار کناری و انتقال تمرکز به آن" },
+  },
+  {
+    id: "bookmark",
+    group: "sidebar",
+    keys: ["Ctrl+D"],
+    action: { en: "Bookmark the current page", fa: "افزودن یا حذف نشانک صفحه فعلی" },
+  },
+  {
+    id: "themes",
+    group: "sidebar",
+    keys: ["Ctrl+Shift+D"],
+    action: { en: "Switch page themes", fa: "تغییر پوسته صفحه" },
+  },
+  {
+    id: "focus",
+    group: "sidebar",
+    keys: ["Ctrl+Shift+F"],
+    action: { en: "Toggle Focus Mode", fa: "فعال یا غیرفعال کردن حالت تمرکز" },
+  },
+  {
+    id: "fullscreen",
+    group: "sidebar",
+    keys: ["F11"],
+    action: { en: "Toggle Presentation Fullscreen", fa: "فعال یا غیرفعال کردن حالت تمام‌صفحه" },
+  },
+  {
+    id: "sidebar-move",
+    group: "sidebar",
+    keys: ["↑", "↓"],
+    action: { en: "Navigate sidebar page selection", fa: "جابه‌جایی بین صفحات در نوار کناری" },
+  },
+  {
+    id: "sidebar-open",
+    group: "sidebar",
+    keys: ["Enter"],
+    action: { en: "Open the selected page", fa: "رفتن به صفحه انتخاب‌شده" },
+  },
+  {
+    id: "sidebar-return",
+    group: "sidebar",
+    keys: ["Esc"],
+    action: { en: "Return focus to the document", fa: "بازگرداندن تمرکز به سند" },
+  },
 
   // Search
-  { group: "search", keys: ["Ctrl+F"], action: "Open or focus search" },
   {
+    id: "search",
+    group: "search",
+    keys: ["Ctrl+F"],
+    action: { en: "Open or focus search", fa: "باز کردن یا فعال کردن کادر جست‌وجو" },
+  },
+  {
+    id: "search-results",
     group: "search",
     keys: ["Enter", "Shift+Enter", "↑", "↓"],
-    action: "Navigate search results",
+    action: { en: "Navigate search results", fa: "رفتن به نتیجه بعدی یا قبلی" },
   },
-  { group: "search", keys: ["Esc"], action: "Close search and clear highlights" },
+  {
+    id: "search-close",
+    group: "search",
+    keys: ["Esc"],
+    action: { en: "Close search and clear highlights", fa: "بستن جست‌وجو و حذف موارد مشخص‌شده" },
+  },
 
   // Selection
   {
+    id: "select",
     group: "selection",
     keys: ["Drag", "Double-click", "Triple-click"],
-    action: "Select text",
+    action: { en: "Select text", fa: "انتخاب متن" },
   },
-  { group: "selection", keys: ["Ctrl+C"], action: "Copy selected text" },
-  { group: "selection", keys: ["Ctrl+A"], action: "Select all text on the current page" },
+  {
+    id: "copy",
+    group: "selection",
+    keys: ["Ctrl+C"],
+    action: { en: "Copy selected text", fa: "کپی متن انتخاب‌شده" },
+  },
+  {
+    id: "select-all",
+    group: "selection",
+    keys: ["Ctrl+A"],
+    action: { en: "Select all text on the current page", fa: "انتخاب تمام متن صفحه فعلی" },
+  },
 ];
+
+export const SHORTCUT_COUNT = SHORTCUTS.length;
+
+export function getShortcutsFor(group: ShortcutGroupId) {
+  if (group === "all") return SHORTCUTS;
+  return SHORTCUTS.filter((shortcut) => shortcut.group === group);
+}
