@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # PR runs are disposable; main runs may be deploying, so let them finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   frontend:
@@ -161,3 +162,41 @@ jobs:
       - name: Monitor heartbeat tests
         working-directory: backend
         run: python -m unittest discover -s tests -v
+
+  deploy:
+    name: Deploy to ejbari.me
+    needs: [frontend, backend]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://ejbari.me
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # deploy.ps1 expects to be on a local main branch. actions/checkout
+      # leaves push events in detached HEAD, so name the branch explicitly.
+      - name: Check out main branch
+        run: git checkout -B main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Freestyle CLI
+        run: npm install --global freestyle@latest
+
+      # Tests already passed in the frontend/backend jobs, so skip the local
+      # gate and let setup.sh rebuild on the VM. The script still verifies the
+      # deployed commit, live pages, and client chunks.
+      - name: Deploy
+        env:
+          FREESTYLE_API_KEY: ${{ secrets.FREESTYLE_API_KEY }}
+          FREESTYLE_TEAM: ${{ secrets.FREESTYLE_TEAM }}
+        run: pwsh -NoProfile -File deploy/freestyle/deploy.ps1 -SkipChecks

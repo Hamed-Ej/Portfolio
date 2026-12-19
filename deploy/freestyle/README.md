@@ -49,11 +49,16 @@ freestyle vm scp ./deploy/freestyle/setup.sh portfolio:/root/setup.sh
 freestyle vm exec portfolio --linux-user root -- bash /root/setup.sh
 ```
 
-`npm run deploy` deploys from the local machine; nothing about the live site
-depends on a CI runner. GitHub Actions only validates pushes
+`npm run deploy` still deploys from a local machine, but merged PRs deploy
+automatically: every push to `main` runs CI
 ([.github/workflows/ci.yml](../../.github/workflows/ci.yml): lint, typecheck,
 build, an `npm audit --omit=dev` gate, plus backend checks for the public
-endpoints, CSRF `403`, SVG upload `400`, draft privacy, and login throttling).
+endpoints, CSRF `403`, SVG upload `400`, draft privacy, login throttling, and
+unit tests). Once both jobs pass, the `Deploy to ejbari.me` job runs the same
+script with `-SkipChecks`, serialized so two merges cannot deploy at once. It
+uses the repository secrets `FREESTYLE_API_KEY` and `FREESTYLE_TEAM` and still
+verifies the live commit, pages, and client chunks. A manual run is available
+from the Actions tab via `workflow_dispatch`.
 
 The script fetches `main`, reinstalls Python/Node deps, rebuilds Next from a
 wiped `.next`, hands ownership of the checkout and `/srv/data` to the
