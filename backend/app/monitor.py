@@ -2,10 +2,17 @@
 
 A process cannot record its own death, so downtime is detected retroactively:
 every boot and every heartbeat (throttled) stamps ServerState.last_seen_at.
-If the next boot finds last_seen_at far in the past, the gap is recorded as a
-Downtime window. Timestamps here are naive UTC to match how SQLite returns
-the other models' DateTime columns.
+If the next boot (or heartbeat, after a freeze) finds last_seen_at far in the
+past, the gap is recorded as a Downtime window. Timestamps here are naive UTC
+to match how SQLite returns the other models' DateTime columns.
+
+The heartbeat must run on its own timer, not only when HTTP requests arrive:
+last_seen_at used to advance only when someone polled the admin dashboard, so
+simply closing the admin tab made the next deploy's restart record hours of
+"downtime" for a server that never stopped serving. start_heartbeat() keeps
+the stamp fresh while the API process is alive, independent of visitors.
 """
+import threading
 from datetime import datetime, timedelta, timezone
 import os
 
@@ -18,6 +25,7 @@ DOWNTIME_THRESHOLD = timedelta(seconds=180)
 TOUCH_THROTTLE = timedelta(seconds=15)
 SAMPLE_INTERVAL = timedelta(seconds=30)
 SAMPLE_RETENTION = timedelta(hours=24)
+HEARTBEAT_INTERVAL_SECONDS = 30.0
 
 _prev_raw = None
 
@@ -136,14 +144,25 @@ def _record_metric_sample(now):
 
 
 def touch():
-    """Stamp last_seen_at (throttled) and persist periodic vitals samples."""
+    """Stamp last_seen_at (throttled) and persist periodic vitals samples.
+
+    A gap since the previous stamp beyond DOWNTIME_THRESHOLD means the whole
+    process was not running for a while (frozen VM, stalled worker), so record
+    it even without a boot.
+    """
     try:
         state = _state()
         now = _now()
         last_seen = _naive(state.last_seen_at)
         if last_seen is None or now - last_seen >= TOUCH_THROTTLE:
+            added = _record_downtime(last_seen, now)
             state.last_seen_at = now
             db.session.commit()
+            if added:
+                try:
+                    _coalesce_downtimes()
+                except Exception:
+                    db.session.rollback()
         _record_metric_sample(now)
     except Exception:
         db.session.rollback()
@@ -182,6 +201,20 @@ def _coalesce_downtimes():
     db.session.commit()
 
 
+def _record_downtime(previous, now):
+    """Add a Downtime window for a stale last_seen_at; True if one was added."""
+    if previous is None or now - previous <= DOWNTIME_THRESHOLD:
+        return False
+    # Gunicorn workers boot together — only the first one records the gap.
+    recent = (
+        Downtime.query.filter(Downtime.ended_at > now - timedelta(seconds=180)).first()
+    )
+    if recent is not None:
+        return False
+    db.session.add(Downtime(started_at=previous, ended_at=now))
+    return True
+
+
 def on_boot():
     """Record a boot; if the previous seen-alive stamp is old, log downtime."""
     state = _state()
@@ -189,13 +222,7 @@ def on_boot():
     previous = _naive(state.last_seen_at)
     state.boot_at = now
     state.last_seen_at = now
-    if previous is not None and now - previous > DOWNTIME_THRESHOLD:
-        # Gunicorn workers boot together — only the first one records the gap.
-        recent = (
-            Downtime.query.filter(Downtime.ended_at > now - timedelta(seconds=180)).first()
-        )
-        if recent is None:
-            db.session.add(Downtime(started_at=previous, ended_at=now))
+    _record_downtime(previous, now)
     last_boot = BootEvent.query.order_by(BootEvent.created_at.desc()).first()
     if last_boot is None or now - _naive(last_boot.created_at) > timedelta(seconds=60):
         db.session.add(BootEvent())
@@ -207,3 +234,29 @@ def on_boot():
         _coalesce_downtimes()
     except Exception:
         db.session.rollback()
+
+
+def start_heartbeat(app, interval=None):
+    """Start a daemon thread that calls touch() every interval seconds.
+
+    Runs regardless of HTTP traffic so last_seen_at tracks whether the API
+    process is actually alive. Returns (thread, stop_event), or (None, None)
+    when the heartbeat is disabled (interval <= 0).
+    """
+    if interval is None:
+        interval = float(
+            app.config.get("MONITOR_HEARTBEAT_SECONDS", HEARTBEAT_INTERVAL_SECONDS)
+        )
+    if interval <= 0:
+        return None, None
+
+    stop = threading.Event()
+
+    def _beat():
+        while not stop.wait(interval):
+            with app.app_context():
+                touch()
+
+    thread = threading.Thread(target=_beat, name="monitor-heartbeat", daemon=True)
+    thread.start()
+    return thread, stop
