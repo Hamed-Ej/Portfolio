@@ -1,5 +1,7 @@
 from flask import Blueprint, jsonify
 
+from ..projects import get_pinned_projects
+
 data_bp = Blueprint('data_bp', __name__)
 
 @data_bp.route('/status', methods=['GET'])
@@ -19,37 +21,7 @@ def get_profile():
 
 @data_bp.route('/projects', methods=['GET'])
 def get_projects():
-    # Mirrors the pinned repositories on https://github.com/Hamed-Ej
-    return jsonify([
-        {
-            'name': 'Portfolio',
-            'desc': 'Personal portfolio and blog: a Next.js frontend with a Flask + SQLite content API, self-hosted on a Freestyle VM.',
-            'url': 'https://github.com/Hamed-Ej/Portfolio'
-        },
-        {
-            'name': 'rpdf',
-            'desc': 'A fast, minimal, native PDF reader for Windows built in Rust with GPUI and hayro.',
-            'url': 'https://github.com/Hamed-Ej/rpdf'
-        },
-        {
-            'name': 'Password-Generator',
-            'desc': 'A flexible, user-friendly password generator with multiple generation modes, built with Python and Streamlit.',
-            'url': 'https://github.com/Hamed-Ej/Password-Generator'
-        },
-        {
-            'name': 'cli-chat-bot',
-            'desc': 'A lightweight, terminal-based AI chatbot with streaming responses, token validation, automated conversation summarization, and token usage cost tracking.',
-            'url': 'https://github.com/Hamed-Ej/cli-chat-bot'
-        },
-        {
-            'name': 'ai-agent',
-            'desc': 'A small chat-based function-calling agent with a tiny calculator utility.',
-            'url': 'https://github.com/Hamed-Ej/ai-agent'
-        },
-        {
-            'name': 'telegram-rate-bot',
-            'desc': 'Hourly Telegram post of the Iranian free-market dollar (TGJU) and USDT (Exir) rates, deployed as a systemd timer on a Freestyle VM.',
-            'url': 'https://github.com/Hamed-Ej/telegram-rate-bot'
-        }
-    ])
+    # Pulled from the pinned repositories on https://github.com/Hamed-Ej
+    # (cached, with stale/static fallback when GitHub is unreachable).
+    return jsonify(get_pinned_projects())
 
