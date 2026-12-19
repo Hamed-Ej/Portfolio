@@ -5,7 +5,7 @@ import { getProjects } from "@/lib/projects";
 
 export const metadata: Metadata = {
   title: "Projects",
-  description: "Projects by Hamed Ejbari — Password Generator, Currency Converter, Drawpad, ai-agent.",
+  description: "Projects by Hamed Ejbari — Portfolio, rpdf, Password Generator, cli-chat-bot, ai-agent, telegram-rate-bot.",
 };
 
 export default async function Projects() {
