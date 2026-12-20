@@ -1,6 +1,7 @@
 import {
   Focus,
   FolderOpen,
+  Highlighter,
   Image as ImageIcon,
   Keyboard,
   Layers,
@@ -19,6 +20,7 @@ const FEATURE_ICONS: Record<FeatureId, LucideIcon> = {
   native: Layers,
   render: ImageIcon,
   zoom: ZoomIn,
+  highlight: Highlighter,
   tabs: FolderOpen,
   sidebar: PanelLeft,
   search: Search,
@@ -31,12 +33,13 @@ const FEATURE_SPANS: Record<FeatureId, string> = {
   native: "md:col-span-2 lg:col-span-6",
   render: "lg:col-span-3",
   zoom: "lg:col-span-3",
+  highlight: "lg:col-span-4",
   tabs: "lg:col-span-4",
   sidebar: "lg:col-span-4",
   search: "lg:col-span-4",
   themes: "lg:col-span-4",
   focus: "lg:col-span-4",
-  keyboard: "lg:col-span-4",
+  keyboard: "lg:col-span-12",
 };
 
 const THEME_COLORS = ["#f4efe6", "#b9ab99", "#3a3835", "#d8b98c"];
@@ -91,6 +94,25 @@ function FeatureVisual({ id, copy }: { id: FeatureId; copy: RpdfCopy }) {
         <span className="rp-zoom-chip" dir="ltr">
           {visuals.zoomChip}
         </span>
+      </div>
+    );
+  }
+
+  if (id === "highlight") {
+    return (
+      <div className="rp-highlight-visual">
+        <div className="rp-highlight-swatches" aria-hidden="true">
+          {visuals.highlightColors.map((color, index) => (
+            <span
+              key={color}
+              className={cn("rp-highlight-dot", index === 0 && "rp-highlight-dot-active")}
+              style={{ backgroundColor: color }}
+            />
+          ))}
+        </div>
+        <kbd className="rp-key" dir="ltr">
+          Ctrl+Shift+H
+        </kbd>
       </div>
     );
   }

@@ -36,7 +36,7 @@ const vazirmatn = localFont({
 
 const title = "rPDF — Native PDF Reader for Windows";
 const description =
-  "rPDF is a native PDF reader for Windows built with Rust, GPUI, and hayro. Features include tile-based rendering, smooth zoom, tabs, text search, bookmarks, page themes, and Focus Mode.";
+  "rPDF is a native PDF reader for Windows built with Rust, GPUI, and hayro. Features include tile-based rendering, smooth zoom, tabs, text search, highlighter annotations in six colours, bookmarks, page and community themes, and Focus Mode.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

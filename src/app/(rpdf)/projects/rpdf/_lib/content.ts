@@ -4,6 +4,7 @@ export type FeatureId =
   | "native"
   | "render"
   | "zoom"
+  | "highlight"
   | "tabs"
   | "sidebar"
   | "search"
@@ -148,6 +149,7 @@ export type RpdfCopy = {
     searchLabel: string;
     searchKeys: string;
     themeNames: string[];
+    highlightColors: string[];
     keyboardKeys: string[];
   };
   deepDives: {
@@ -251,7 +253,7 @@ const SHARED = {
   readme: "https://github.com/Hamed-Ej/rpdf#readme",
   design: "https://github.com/Hamed-Ej/rpdf/blob/master/DESIGN.md",
   license: "https://github.com/Hamed-Ej/rpdf/blob/master/LICENSE",
-  releaseNotes: "https://github.com/Hamed-Ej/rpdf/blob/master/docs/releases/v0.0.1.md",
+  releaseNotes: "https://github.com/Hamed-Ej/rpdf/blob/master/docs/releases/v0.0.2.md",
   latest: "https://github.com/Hamed-Ej/rpdf/releases/latest",
 } as const;
 
@@ -268,7 +270,7 @@ export const en: RpdfCopy = {
   seo: {
     title: "rPDF — Native PDF Reader for Windows",
     description:
-      "rPDF is a native PDF reader for Windows built with Rust, GPUI, and hayro. Features include tile-based rendering, smooth zoom, tabs, text search, bookmarks, page themes, and Focus Mode.",
+      "rPDF is a native PDF reader for Windows built with Rust, GPUI, and hayro. Features include tile-based rendering, smooth zoom, tabs, text search, highlighter annotations in six colours, bookmarks, page and community themes, and Focus Mode.",
     socialTitle: "rPDF — Native PDF Reader for Windows",
     socialDescription:
       "A native, open-source PDF reader for Windows. Built with Rust, GPUI, and hayro.",
@@ -279,6 +281,8 @@ export const en: RpdfCopy = {
       "Rust",
       "GPUI",
       "hayro",
+      "highlighter annotations",
+      "PDF themes",
       "native application",
       "open source",
     ],
@@ -296,11 +300,11 @@ export const en: RpdfCopy = {
     github: "GitHub",
     mobileNav: "Mobile",
     primaryNav: "Primary",
-    version: "v0.0.1",
-    mobileNote: "v0.0.1 · Windows 10/11 x64 · MIT",
+    version: "v0.0.2",
+    mobileNote: "v0.0.2 · Windows 10/11 x64 · MIT",
   },
   hero: {
-    badge: "rPDF v0.0.1 · Now available",
+    badge: "rPDF v0.0.2 · Now available",
     badgePlatform: "Windows 10/11 x64 · MIT",
     titleTop: "A PDF reader",
     titleBottom: "built for",
@@ -309,13 +313,13 @@ export const en: RpdfCopy = {
     download: "Download for Windows",
     downloadMenuLabel: "More download options",
     source: "View on GitHub",
-    meta: ["Free & open source", "MIT License", "8.1 MB installer", "22 MB executable"],
+    meta: ["Free & open source", "MIT License", "8.2 MB installer", "23.5 MB executable"],
     previewLabel: "Application preview",
-    previewMeta: "rPDF v0.0.1 · Windows 10/11 · QOI specification",
+    previewMeta: "rPDF v0.0.2 · Windows 10/11 · QOI specification",
     viewFullSize: "View full size",
-    lightboxTitle: "rPDF v0.0.1 — application preview",
+    lightboxTitle: "rPDF v0.0.2 — application preview",
     lightboxDescription:
-      "Full-size view of rPDF v0.0.1 displaying the QOI specification.",
+      "Full-size view of rPDF v0.0.2 displaying the QOI specification.",
     closeScreenshot: "Close screenshot",
     figureAlt:
       "rPDF reading a PDF in its dark theme, with the toolbar, tab bar, page thumbnail sidebar, and status bar visible.",
@@ -326,13 +330,13 @@ export const en: RpdfCopy = {
   },
   downloadMenu: {
     installer: "Windows installer",
-    installerMeta: "rPDF-Setup-0.0.1.exe · 8.1 MB",
+    installerMeta: "rPDF-Setup-0.0.2.exe · 8.2 MB",
     standalone: "Standalone executable",
-    standaloneMeta: "rpdf.exe · 22.6 MB",
+    standaloneMeta: "rpdf.exe · 23.5 MB",
     checksums: "SHA-256 checksums",
     checksumsMeta: "SHA256SUMS.txt",
     notes: "Release notes",
-    notesMeta: "rPDF v0.0.1",
+    notesMeta: "rPDF v0.0.2",
     latest: "Latest release",
     latestMeta: "GitHub",
   },
@@ -343,16 +347,18 @@ export const en: RpdfCopy = {
     "hayro",
     "Geist",
     "MIT License",
-    "22 MB executable",
-    "8.1 MB installer",
+    "23.5 MB executable",
+    "8.2 MB installer",
     "Windows 10/11 x64",
+    "Highlights in 6 colours",
+    "Community themes",
     "No WebView",
     "No bundled Chromium",
-    "27 keyboard shortcuts",
+    "28 keyboard shortcuts",
   ],
   statsLabel: "rPDF in numbers",
   stats: [
-    { value: "~22 MB", label: "Executable size" },
+    { value: "~23.5 MB", label: "Executable size" },
     { value: "100%", label: "GPU-rendered interface" },
     { value: "0", label: "WebViews and bundled browsers" },
     { value: "MIT", label: "License" },
@@ -361,7 +367,7 @@ export const en: RpdfCopy = {
     eyebrow: "Overview",
     titleTop: "A native approach",
     titleAccent: "to reading PDFs.",
-    body: "Many desktop applications rely on embedded browser engines for their interface. rPDF takes a different approach: a native Rust application with a GPU-rendered interface and a pure-Rust PDF rendering engine. The result is an executable of approximately 22 MB.",
+    body: "Many desktop applications rely on embedded browser engines for their interface. rPDF takes a different approach: a native Rust application with a GPU-rendered interface and a pure-Rust PDF rendering engine. The result is an executable of approximately 23.5 MB.",
     aside:
       "A GPU-rendered interface built with GPUI. No WebView, bundled Chromium, or system PDF libraries.",
     typical: {
@@ -377,7 +383,7 @@ export const en: RpdfCopy = {
       eyebrow: "rPDF architecture",
       title: "Native application",
       layers: [
-        "Native Rust executable, ~22 MB",
+        "Native Rust executable, ~23.5 MB",
         "GPU-rendered interface using GPUI",
         "PDF rendering powered by hayro",
       ],
@@ -387,7 +393,7 @@ export const en: RpdfCopy = {
     eyebrow: "Features",
     titleTop: "Everything you need to",
     titleAccent: "read and navigate PDFs.",
-    body: "Open documents, navigate pages, search text, manage bookmarks, and customize your reading view.",
+    body: "Open documents, navigate pages, search text, highlight passages, manage bookmarks, and customize your reading view with page and community themes.",
     items: [
       {
         id: "native",
@@ -403,6 +409,11 @@ export const en: RpdfCopy = {
         id: "zoom",
         title: "Precise zoom controls",
         body: "Zoom from 50% to 400%, use Fit Width or Fit Page, or enter a custom value. Zoom remains anchored to your reading position.",
+      },
+      {
+        id: "highlight",
+        title: "Highlighter annotations",
+        body: "Select text or a word and press Ctrl+Shift+H, click the toolbar marker, or use More → Highlight selection. Choose from six colours; highlights persist per document without modifying the PDF.",
       },
       {
         id: "tabs",
@@ -421,8 +432,8 @@ export const en: RpdfCopy = {
       },
       {
         id: "themes",
-        title: "Four page themes",
-        body: "Choose Normal, Dim, Dark, or Sepia for document pages and thumbnails. The application interface remains unchanged.",
+        title: "Page and community themes",
+        body: "Choose Normal, Dim, Dark, or Sepia for document pages and thumbnails. Settings adds System and community palettes such as Catppuccin, Nord, Gruvbox, Solarized, and Tokyo Night, with a matching taskbar icon.",
       },
       {
         id: "focus",
@@ -432,7 +443,7 @@ export const en: RpdfCopy = {
       {
         id: "keyboard",
         title: "Keyboard controls",
-        body: "Use keyboard shortcuts for navigation, zoom, search, bookmarks, themes, and window controls.",
+        body: "Use keyboard shortcuts for navigation, zoom, search, bookmarks, highlights, themes, and window controls.",
       },
     ],
   },
@@ -449,25 +460,27 @@ export const en: RpdfCopy = {
     searchLabel: "Search",
     searchKeys: "Ctrl+F",
     themeNames: ["Normal", "Dim", "Dark", "Sepia"],
-    keyboardKeys: ["Ctrl+O", "Ctrl+F", "Ctrl+D", "Ctrl+Shift+F", "F11", "Ctrl+Tab", "Ctrl+C", "Esc"],
+    highlightColors: ["#f5c84b", "#6fcf7d", "#62a8f7", "#f58bb5", "#a78bfa", "#ff9a52"],
+    keyboardKeys: ["Ctrl+O", "Ctrl+F", "Ctrl+D", "Ctrl+Shift+H", "Ctrl+Shift+F", "F11", "Ctrl+Tab", "Ctrl+C", "Esc"],
   },
   deepDives: {
     eyebrow: "Application details",
     titleTop: "A closer look at",
     titleAccent: "rPDF.",
-    body: "Three details from the current rPDF v0.0.1 interface.",
+    body: "Three details from the current rPDF v0.0.2 interface.",
     insideLabel: "Inside rPDF",
     figureLabel: "Actual application",
-    caption: "Screenshots captured from rPDF v0.0.1.",
+    caption: "Screenshots captured from rPDF v0.0.2.",
     tabs: {
       paper: {
         tabLabel: "Page themes and focus",
         title: "Page themes and focus",
         alt: "rPDF window crop showing the title bar, toolbar, page tabs, and thumbnail sidebar framing the page.",
-        lead: "Choose Normal, Dim, Dark, or Sepia for document pages and thumbnails. These settings affect document content, not the application interface.",
+        lead: "Choose Normal, Dim, Dark, or Sepia for document pages and thumbnails. Settings adds System and community palettes such as Catppuccin, Nord, Gruvbox, Solarized, and Tokyo Night for the application interface.",
         body: "Focus Mode (Ctrl+Shift+F) hides the toolbar, sidebar, and status bar while keeping the window frame. Presentation Fullscreen (F11) displays only the page.",
         points: [
           "Four page themes",
+          "Community themes and System in Settings",
           "Focus Mode and Presentation Fullscreen",
           "Responsive toolbar that adapts to window width",
         ],
@@ -532,7 +545,7 @@ export const en: RpdfCopy = {
       },
       {
         title: "Compact executable",
-        body: "Thin LTO and symbol stripping keep the release executable at approximately 22 MB.",
+        body: "Thin LTO and symbol stripping keep the release executable at approximately 23.5 MB.",
       },
     ],
   },
@@ -540,13 +553,13 @@ export const en: RpdfCopy = {
     eyebrow: "Keyboard shortcuts",
     titleTop: "Keyboard",
     titleAccent: "shortcuts.",
-    body: "Browse all 27 shortcuts available in rPDF v0.0.1. Search by action or key, or filter by category.",
+    body: "Browse all 28 shortcuts available in rPDF v0.0.2. Search by action or key, or filter by category.",
     searchLabel: "Search shortcuts",
     searchPlaceholder: "Search by action or key...",
     filterLabel: "Filter shortcuts by group",
-    total: "27 shortcuts",
+    total: "28 shortcuts",
     showingTemplate: "Showing {visible} of {total}",
-    badge: "Complete shortcut reference · v0.0.1",
+    badge: "Complete shortcut reference · v0.0.2",
     emptyTitle: "No matching shortcuts.",
     clearFilters: "Clear search and filters",
     tabLabels: {
@@ -564,19 +577,19 @@ export const en: RpdfCopy = {
     eyebrow: "Download",
     titleTop: "Get rPDF for",
     titleAccent: "Windows.",
-    version: "Version 0.0.1 · Windows 10/11 x64",
+    version: "Version 0.0.2 · Windows 10/11 x64",
     body: "Free and open source under the MIT License. Choose the installer or download the standalone executable.",
     installerLabel: "Download installer",
-    installerMeta: "rPDF-Setup-0.0.1.exe · 8.1 MB",
+    installerMeta: "rPDF-Setup-0.0.2.exe · 8.2 MB",
     standaloneLabel: "Standalone executable",
-    standaloneMeta: "rpdf.exe · 22.6 MB",
+    standaloneMeta: "rpdf.exe · 23.5 MB",
     checksums: "SHA-256 checksums",
     releaseNotes: "Release notes",
     latest: "Latest release",
     installTitle: "Install and uninstall",
     installIntro: "Requires 64-bit Windows 10 or 11. No additional runtime is required.",
     installSteps: [
-      "Run rPDF-Setup-0.0.1.exe to install the application.",
+      "Run rPDF-Setup-0.0.2.exe to install the application.",
       "Installs per-user to %LOCALAPPDATA%\\Programs\\rPDF without requiring administrator privileges.",
       "Adds a Start Menu shortcut and an optional Desktop shortcut.",
       "Registers rpdf.exe under Windows App Paths.",
@@ -586,7 +599,7 @@ export const en: RpdfCopy = {
     verifyBody:
       "Use SHA-256 checksums to verify that your downloaded files match the published releases.",
     verifyFileLink: "SHA256SUMS.txt",
-    installerChecksumLabel: "rPDF-Setup-0.0.1.exe",
+    installerChecksumLabel: "rPDF-Setup-0.0.2.exe",
     standaloneChecksumLabel: "rpdf.exe",
     installerCopyLabel: "Copy installer SHA-256 checksum",
     standaloneCopyLabel: "Copy standalone SHA-256 checksum",
@@ -603,11 +616,11 @@ export const en: RpdfCopy = {
     eyebrow: "Current limitations",
     titleTop: "Current",
     titleAccent: "limitations.",
-    body: "rPDF v0.0.1 is an early release. The following features are not currently supported.",
+    body: "rPDF v0.0.2 is an early release. The following features are not currently supported.",
     items: [
       {
         title: "PDF editing",
-        body: "rPDF is a reader, not a PDF editor. It does not support annotations, form filling, page editing, digital signatures, or redaction.",
+        body: "rPDF is a reader, not a full PDF editor. Highlighter annotations are supported, but general notes, form filling, page editing, digital signatures, and redaction are not.",
       },
       {
         title: "OCR",
@@ -703,7 +716,7 @@ export const fa: RpdfCopy = {
   seo: {
     title: "rPDF — نرم‌افزار اختصاصی ویندوز برای مطالعه PDF",
     description:
-      "rPDF یک نرم‌افزار متن‌باز برای مطالعه فایل‌های PDF در ویندوز است که با Rust، GPUI و hayro توسعه داده شده است. از قابلیت‌های آن می‌توان به رندر مبتنی بر Tile، بزرگ‌نمایی روان، زبانه‌ها، جست‌وجوی متن، نشانک‌ها، پوسته‌های نمایش و حالت تمرکز اشاره کرد.",
+      "rPDF یک نرم‌افزار متن‌باز برای مطالعه فایل‌های PDF در ویندوز است که با Rust، GPUI و hayro توسعه داده شده است. از قابلیت‌های آن می‌توان به رندر مبتنی بر Tile، بزرگ‌نمایی روان، زبانه‌ها، جست‌وجوی متن، هایلایت‌گذاری متن با شش رنگ، نشانک‌ها، پوسته‌های صفحه، پوسته‌های اجتماعی و حالت تمرکز اشاره کرد.",
     socialTitle: "rPDF — نرم‌افزار مطالعه PDF برای ویندوز",
     socialDescription:
       "یک PDF Reader اختصاصی ویندوز، رایگان و متن‌باز؛ توسعه‌یافته با Rust، GPUI و hayro.",
@@ -712,6 +725,8 @@ export const fa: RpdfCopy = {
       "نرم‌افزار PDF",
       "PDF Reader",
       "مطالعه PDF در ویندوز",
+      "هایلایت متن",
+      "پوسته PDF",
       "Rust",
       "GPUI",
       "hayro",
@@ -732,11 +747,11 @@ export const fa: RpdfCopy = {
     github: "گیت‌هاب",
     mobileNav: "منوی موبایل",
     primaryNav: "منوی اصلی",
-    version: "نسخه 0.0.1",
-    mobileNote: "نسخه 0.0.1 · ویندوز ۱۰ و ۱۱ · مجوز MIT",
+    version: "نسخه 0.0.2",
+    mobileNote: "نسخه 0.0.2 · ویندوز ۱۰ و ۱۱ · مجوز MIT",
   },
   hero: {
-    badge: "انتشار نسخه 0.0.1",
+    badge: "انتشار نسخه 0.0.2",
     badgePlatform: "ویندوز ۱۰ و ۱۱ · مجوز MIT",
     titleTop: "یک PDF Reader",
     titleBottom: "اختصاصی",
@@ -748,14 +763,14 @@ export const fa: RpdfCopy = {
     meta: [
       "رایگان و متن‌باز",
       "مجوز MIT",
-      "نصب‌کننده ۸.۱ مگابایتی",
-      "فایل اجرایی حدود ۲۲ مگابایت",
+      "نصب‌کننده ۸.۲ مگابایتی",
+      "فایل اجرایی حدود ۲۳.۵ مگابایت",
     ],
     previewLabel: "نمای واقعی نرم‌افزار",
-    previewMeta: "rPDF نسخه 0.0.1 · ویندوز ۱۰ و ۱۱ · سند QOI",
+    previewMeta: "rPDF نسخه 0.0.2 · ویندوز ۱۰ و ۱۱ · سند QOI",
     viewFullSize: "مشاهده تصویر در اندازه اصلی",
-    lightboxTitle: "rPDF نسخه 0.0.1 — نمای واقعی نرم‌افزار",
-    lightboxDescription: "نمای اندازه کامل rPDF نسخه 0.0.1 هنگام نمایش سند QOI.",
+    lightboxTitle: "rPDF نسخه 0.0.2 — نمای واقعی نرم‌افزار",
+    lightboxDescription: "نمای اندازه کامل rPDF نسخه 0.0.2 هنگام نمایش سند QOI.",
     closeScreenshot: "بستن تصویر",
     figureAlt: "نمایی از rPDF هنگام مطالعه مشخصات فرمت QOI با پوسته تیره.",
     screenshotRegionLabel:
@@ -766,13 +781,13 @@ export const fa: RpdfCopy = {
   },
   downloadMenu: {
     installer: "نسخه نصب‌کننده ویندوز",
-    installerMeta: "rPDF-Setup-0.0.1.exe · ۸.۱ مگابایت",
+    installerMeta: "rPDF-Setup-0.0.2.exe · ۸.۲ مگابایت",
     standalone: "فایل اجرایی مستقل",
-    standaloneMeta: "rpdf.exe · ۲۲.۶ مگابایت",
+    standaloneMeta: "rpdf.exe · ۲۳.۵ مگابایت",
     checksums: "مقادیر SHA-256",
     checksumsMeta: "SHA256SUMS.txt",
     notes: "یادداشت‌های انتشار",
-    notesMeta: "rPDF v0.0.1",
+    notesMeta: "rPDF v0.0.2",
     latest: "آخرین نسخه",
     latestMeta: "گیت‌هاب",
   },
@@ -783,16 +798,18 @@ export const fa: RpdfCopy = {
     "hayro",
     "Geist",
     "مجوز MIT",
-    "فایل اجرایی حدود ۲۲ مگابایت",
-    "نصب‌کننده ۸.۱ مگابایتی",
+    "فایل اجرایی حدود ۲۳.۵ مگابایت",
+    "نصب‌کننده ۸.۲ مگابایتی",
     "ویندوز ۱۰ و ۱۱",
+    "هایلایت با ۶ رنگ",
+    "پوسته‌های اجتماعی",
     "بدون WebView",
     "بدون Chromium همراه",
-    "۲۷ میانبر صفحه‌کلید",
+    "۲۸ میانبر صفحه‌کلید",
   ],
   statsLabel: "آمار محصول rPDF",
   stats: [
-    { value: "حدود ۲۲ مگابایت", label: "حجم فایل اجرایی" },
+    { value: "حدود ۲۳.۵ مگابایت", label: "حجم فایل اجرایی" },
     { value: "۱۰۰٪", label: "رندر رابط کاربری با GPU" },
     { value: "صفر", label: "WebView و مرورگر همراه" },
     { value: "مجوز MIT", label: "رایگان و متن‌باز" },
@@ -801,7 +818,7 @@ export const fa: RpdfCopy = {
     eyebrow: "رویکرد ما",
     titleTop: "مطالعه PDF نباید به پیچیدگی",
     titleAccent: "یک مرورگر باشد.",
-    body: "بسیاری از نرم‌افزارهای دسکتاپ برای نمایش رابط کاربری خود از موتورهای مرورگر استفاده می‌کنند. rPDF رویکرد متفاوتی دارد: یک نرم‌افزار اختصاصی ویندوز مبتنی بر Rust، با رابط کاربری GPU-rendered و موتور پردازش PDF مستقل. حجم فایل اجرایی این نرم‌افزار حدود ۲۲ مگابایت است.",
+    body: "بسیاری از نرم‌افزارهای دسکتاپ برای نمایش رابط کاربری خود از موتورهای مرورگر استفاده می‌کنند. rPDF رویکرد متفاوتی دارد: یک نرم‌افزار اختصاصی ویندوز مبتنی بر Rust، با رابط کاربری GPU-rendered و موتور پردازش PDF مستقل. حجم فایل اجرایی این نرم‌افزار حدود ۲۳.۵ مگابایت است.",
     aside:
       "رابط کاربری با GPUI و به کمک GPU رندر می‌شود. بدون WebView، بدون Chromium همراه و بدون وابستگی به کتابخانه‌های PDF سیستم.",
     typical: {
@@ -817,7 +834,7 @@ export const fa: RpdfCopy = {
       eyebrow: "معماری rPDF",
       title: "نرم‌افزار اختصاصی ویندوز",
       layers: [
-        "فایل اجرایی مبتنی بر Rust با حجم حدود ۲۲ مگابایت",
+        "فایل اجرایی مبتنی بر Rust با حجم حدود ۲۳.۵ مگابایت",
         "رابط کاربری GPU-rendered با GPUI",
         "پردازش فایل‌های PDF با موتور hayro",
       ],
@@ -827,7 +844,7 @@ export const fa: RpdfCopy = {
     eyebrow: "امکانات",
     titleTop: "ابزارهای موردنیاز برای مطالعه و",
     titleAccent: "مدیریت اسناد PDF.",
-    body: "فایل‌های خود را باز کنید، بین صفحات جابه‌جا شوید، متن جست‌وجو کنید و از نشانک‌ها و تنظیمات نمایش استفاده کنید.",
+    body: "فایل‌های خود را باز کنید، بین صفحات جابه‌جا شوید، متن جست‌وجو کنید، بخش‌های موردنظر را هایلایت کنید و از نشانک‌ها و پوسته‌های صفحه و اجتماعی استفاده کنید.",
     items: [
       {
         id: "native",
@@ -843,6 +860,11 @@ export const fa: RpdfCopy = {
         id: "zoom",
         title: "بزرگ‌نمایی دقیق",
         body: "بزرگ‌نمایی از ۵۰ تا ۴۰۰ درصد، تنظیم متناسب با عرض صفحه یا کل صفحه و ورود مقدار دلخواه. نقطه تمرکز هنگام بزرگ‌نمایی حفظ می‌شود.",
+      },
+      {
+        id: "highlight",
+        title: "هایلایت‌گذاری متن",
+        body: "متن یا کلمه موردنظر را انتخاب کنید و با Ctrl+Shift+H، دکمه نشانگر در نوار ابزار یا گزینه Highlight selection آن را هایلایت کنید. شش رنگ در دسترس است و هایلایت‌ها بدون تغییر فایل PDF در وضعیت برنامه ذخیره می‌شوند.",
       },
       {
         id: "tabs",
@@ -861,8 +883,8 @@ export const fa: RpdfCopy = {
       },
       {
         id: "themes",
-        title: "چهار پوسته برای صفحات",
-        body: "نمای صفحات را در چهار حالت Normal، Dim، Dark و Sepia تنظیم کنید. این تنظیمات روی صفحات سند و تصاویر بندانگشتی اعمال می‌شوند و ظاهر رابط کاربری را تغییر نمی‌دهند.",
+        title: "پوسته‌های صفحه و اجتماعی",
+        body: "برای صفحات سند و تصاویر بندانگشتی یکی از حالت‌های Normal، Dim، Dark یا Sepia را انتخاب کنید. در بخش Settings نیز پوسته System و پوسته‌های اجتماعی مانند Catppuccin، Nord، Gruvbox، Solarized و Tokyo Night همراه با آیکون هماهنگ نوار وظیفه در دسترس هستند.",
       },
       {
         id: "focus",
@@ -872,7 +894,7 @@ export const fa: RpdfCopy = {
       {
         id: "keyboard",
         title: "کنترل با صفحه‌کلید",
-        body: "برای جابه‌جایی بین صفحات، بزرگ‌نمایی، جست‌وجو، مدیریت نشانک‌ها، تغییر پوسته و کنترل محیط برنامه از میانبرهای صفحه‌کلید استفاده کنید.",
+        body: "برای جابه‌جایی بین صفحات، بزرگ‌نمایی، جست‌وجو، مدیریت نشانک‌ها، هایلایت‌گذاری، تغییر پوسته و کنترل محیط برنامه از میانبرهای صفحه‌کلید استفاده کنید.",
       },
     ],
   },
@@ -889,25 +911,27 @@ export const fa: RpdfCopy = {
     searchLabel: "جست‌وجو",
     searchKeys: "Ctrl+F",
     themeNames: ["Normal", "Dim", "Dark", "Sepia"],
-    keyboardKeys: ["Ctrl+O", "Ctrl+F", "Ctrl+D", "Ctrl+Shift+F", "F11", "Ctrl+Tab", "Ctrl+C", "Esc"],
+    highlightColors: ["#f5c84b", "#6fcf7d", "#62a8f7", "#f58bb5", "#a78bfa", "#ff9a52"],
+    keyboardKeys: ["Ctrl+O", "Ctrl+F", "Ctrl+D", "Ctrl+Shift+H", "Ctrl+Shift+F", "F11", "Ctrl+Tab", "Ctrl+C", "Esc"],
   },
   deepDives: {
     eyebrow: "نگاهی به داخل rPDF",
     titleTop: "نگاهی نزدیک‌تر به",
     titleAccent: "محیط rPDF.",
-    body: "سه بخش از رابط کاربری واقعی نسخه 0.0.1.",
+    body: "سه بخش از رابط کاربری واقعی نسخه 0.0.2.",
     insideLabel: "نگاهی به داخل rPDF",
     figureLabel: "محیط واقعی نرم‌افزار",
-    caption: "تصاویر ثبت‌شده از محیط واقعی rPDF نسخه 0.0.1.",
+    caption: "تصاویر ثبت‌شده از محیط واقعی rPDF نسخه 0.0.2.",
     tabs: {
       paper: {
         tabLabel: "پوسته‌های نمایش",
         title: "پوسته‌های نمایش و حالت تمرکز",
         alt: "برش پنجره rPDF که نوار عنوان، نوار ابزار، زبانه‌های سند و نوار کناری بندانگشتی را در حاشیه صفحه نشان می‌دهد.",
-        lead: "صفحات اسناد را در چهار حالت Normal، Dim، Dark و Sepia نمایش دهید. این تنظیمات فقط روی محتوای سند و تصاویر بندانگشتی اعمال می‌شوند و ظاهر رابط کاربری ثابت می‌ماند.",
+        lead: "صفحات اسناد را در چهار حالت Normal، Dim، Dark و Sepia نمایش دهید. در بخش Settings نیز پوسته System و پوسته‌های اجتماعی مانند Catppuccin، Nord، Gruvbox، Solarized و Tokyo Night برای رابط کاربری در دسترس هستند.",
         body: "حالت تمرکز (Ctrl+Shift+F) نوار ابزار، نوار کناری و نوار وضعیت را پنهان می‌کند، اما قاب پنجره را حفظ می‌کند. حالت تمام‌صفحه (F11) صفحه را در تمام فضای نمایش قرار می‌دهد.",
         points: [
           "چهار پوسته برای صفحات",
+          "پوسته‌های اجتماعی و System در Settings",
           "حالت تمرکز و نمایش تمام‌صفحه",
           "نوار ابزار تطبیق‌پذیر با اندازه پنجره",
         ],
@@ -972,7 +996,7 @@ export const fa: RpdfCopy = {
       },
       {
         title: "حجم کم فایل اجرایی",
-        body: "استفاده از Thin LTO و حذف نمادهای غیرضروری، حجم فایل اجرایی نسخه انتشار را در حدود ۲۲ مگابایت نگه می‌دارد.",
+        body: "استفاده از Thin LTO و حذف نمادهای غیرضروری، حجم فایل اجرایی نسخه انتشار را در حدود ۲۳.۵ مگابایت نگه می‌دارد.",
       },
     ],
   },
@@ -980,13 +1004,13 @@ export const fa: RpdfCopy = {
     eyebrow: "میانبرهای صفحه‌کلید",
     titleTop: "فهرست کامل",
     titleAccent: "میانبرها.",
-    body: "تمام ۲۷ میانبر نسخه 0.0.1 را مشاهده کنید. می‌توانید بر اساس نام عملیات یا کلید میانبر جست‌وجو کنید و میانبرها را بر اساس دسته‌بندی فیلتر کنید.",
+    body: "تمام ۲۸ میانبر نسخه 0.0.2 را مشاهده کنید. می‌توانید بر اساس نام عملیات یا کلید میانبر جست‌وجو کنید و میانبرها را بر اساس دسته‌بندی فیلتر کنید.",
     searchLabel: "جست‌وجو در میانبرها",
     searchPlaceholder: "نام عملیات یا کلید میانبر را وارد کنید...",
     filterLabel: "فیلتر میانبرها بر اساس دسته‌بندی",
-    total: "۲۷ میانبر",
+    total: "۲۸ میانبر",
     showingTemplate: "نمایش {visible} مورد از {total} میانبر",
-    badge: "فهرست کامل · نسخه 0.0.1",
+    badge: "فهرست کامل · نسخه 0.0.2",
     emptyTitle: "میانبری با این مشخصات پیدا نشد.",
     clearFilters: "پاک کردن جست‌وجو و فیلترها",
     tabLabels: {
@@ -1004,12 +1028,12 @@ export const fa: RpdfCopy = {
     eyebrow: "دریافت نرم‌افزار",
     titleTop: "دانلود rPDF برای",
     titleAccent: "ویندوز.",
-    version: "نسخه 0.0.1 · ویندوز ۱۰ و ۱۱ · نسخه ۶۴ بیتی",
+    version: "نسخه 0.0.2 · ویندوز ۱۰ و ۱۱ · نسخه ۶۴ بیتی",
     body: "rPDF رایگان و متن‌باز است و تحت مجوز MIT منتشر می‌شود. بسته به نیاز خود، نسخه نصب‌کننده یا فایل اجرایی مستقل را دریافت کنید.",
     installerLabel: "دانلود نسخه نصب‌کننده",
-    installerMeta: "rPDF-Setup-0.0.1.exe · ۸.۱ مگابایت",
+    installerMeta: "rPDF-Setup-0.0.2.exe · ۸.۲ مگابایت",
     standaloneLabel: "دانلود فایل اجرایی مستقل",
-    standaloneMeta: "rpdf.exe · ۲۲.۶ مگابایت",
+    standaloneMeta: "rpdf.exe · ۲۳.۵ مگابایت",
     checksums: "مقادیر SHA-256",
     releaseNotes: "تغییرات نسخه",
     latest: "آخرین انتشار",
@@ -1017,7 +1041,7 @@ export const fa: RpdfCopy = {
     installIntro:
       "نیازمند ویندوز ۱۰ یا ۱۱ نسخه ۶۴ بیتی است. به نصب پیش‌نیاز اضافی نیازی ندارد.",
     installSteps: [
-      "فایل rPDF-Setup-0.0.1.exe را اجرا کنید.",
+      "فایل rPDF-Setup-0.0.2.exe را اجرا کنید.",
       "نرم‌افزار در مسیر %LOCALAPPDATA%\\Programs\\rPDF و برای حساب کاربری فعلی نصب می‌شود.",
       "برای نصب نیازی به دسترسی Administrator نیست.",
       "میانبر منوی Start و در صورت انتخاب، میانبر دسکتاپ ایجاد می‌شود.",
@@ -1028,7 +1052,7 @@ export const fa: RpdfCopy = {
     verifyBody:
       "با مقایسه مقدار SHA-256 فایل دانلودشده و مقدار منتشرشده، از صحت فایل اطمینان حاصل کنید.",
     verifyFileLink: "SHA256SUMS.txt",
-    installerChecksumLabel: "rPDF-Setup-0.0.1.exe",
+    installerChecksumLabel: "rPDF-Setup-0.0.2.exe",
     standaloneChecksumLabel: "rpdf.exe",
     installerCopyLabel: "کپی مقدار SHA-256 نسخه نصب‌کننده",
     standaloneCopyLabel: "کپی مقدار SHA-256 فایل اجرایی مستقل",
@@ -1045,11 +1069,11 @@ export const fa: RpdfCopy = {
     eyebrow: "موارد قابل توجه",
     titleTop: "چه قابلیت‌هایی هنوز",
     titleAccent: "در دسترس نیستند؟",
-    body: "rPDF نسخه 0.0.1 هنوز در مراحل اولیه توسعه قرار دارد. قابلیت‌های زیر در این نسخه ارائه نشده‌اند.",
+    body: "rPDF نسخه 0.0.2 هنوز در مراحل اولیه توسعه قرار دارد. قابلیت‌های زیر در این نسخه ارائه نشده‌اند.",
     items: [
       {
         title: "ویرایش فایل‌های PDF",
-        body: "rPDF یک PDF Reader است، نه ویرایشگر PDF. افزودن یادداشت و حاشیه‌نویسی، تکمیل فرم‌ها، ویرایش صفحات، امضای دیجیتال و حذف اطلاعات از سند پشتیبانی نمی‌شوند.",
+        body: "rPDF یک PDF Reader است، نه یک ویرایشگر کامل PDF. هایلایت‌گذاری متن پشتیبانی می‌شود، اما افزودن یادداشت، تکمیل فرم‌ها، ویرایش صفحات، امضای دیجیتال و حذف اطلاعات از سند هنوز پشتیبانی نمی‌شوند.",
       },
       {
         title: "OCR",

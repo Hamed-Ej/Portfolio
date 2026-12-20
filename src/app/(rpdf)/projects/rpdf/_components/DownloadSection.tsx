@@ -10,7 +10,7 @@ import {
 } from "../_lib/release";
 import type { Locale, RpdfCopy } from "../_lib/content";
 
-const STEP_TOKEN = /(rPDF-Setup-0\.0\.1\.exe|%LOCALAPPDATA%\\Programs\\rPDF|rpdf\.exe)/g;
+const STEP_TOKEN = /(rPDF-Setup-0\.0\.2\.exe|%LOCALAPPDATA%\\Programs\\rPDF|rpdf\.exe)/g;
 
 function StepText({ step }: { step: string }) {
   return (

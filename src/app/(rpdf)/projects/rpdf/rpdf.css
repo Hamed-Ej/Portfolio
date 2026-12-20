@@ -1449,6 +1449,32 @@ html.rpdf-html[data-locale="fa"] .rp-download-menu-meta {
   color: var(--rp-accent);
 }
 
+.rp-highlight-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.rp-highlight-swatches {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.rp-highlight-dot {
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 18px -10px rgba(0, 0, 0, 0.6);
+}
+
+.rp-highlight-dot-active {
+  outline: 2px solid var(--rp-accent);
+  outline-offset: 3px;
+}
+
 .rp-theme-swatches {
   display: flex;
   align-items: flex-end;

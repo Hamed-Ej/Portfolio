@@ -212,6 +212,15 @@ export const SHORTCUTS: ShortcutDef[] = [
     keys: ["Ctrl+A"],
     action: { en: "Select all text on the current page", fa: "انتخاب تمام متن صفحه فعلی" },
   },
+  {
+    id: "highlight",
+    group: "selection",
+    keys: ["Ctrl+Shift+H"],
+    action: {
+      en: "Highlight the selection or word, or remove its highlight",
+      fa: "هایلایت کردن متن انتخاب‌شده یا کلمه، یا حذف هایلایت آن",
+    },
+  },
 ];
 
 export const SHORTCUT_COUNT = SHORTCUTS.length;
