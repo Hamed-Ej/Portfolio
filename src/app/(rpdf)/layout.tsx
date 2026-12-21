@@ -1,3 +1,5 @@
+import "../navigation.css";
+import { RoutePulse } from "@/components/RoutePulse";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./projects/rpdf/rpdf.css";
@@ -132,6 +134,7 @@ export default function RpdfRootLayout({ children }: { children: React.ReactNode
       className={`${geist.variable} ${vazirmatn.variable} rpdf-html`}
     >
       <body className="rpdf-root">
+        <RoutePulse />
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <div className="isolate flex min-h-screen flex-col">{children}</div>
         </ThemeProvider>

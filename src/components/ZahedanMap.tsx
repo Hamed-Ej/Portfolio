@@ -1,17 +1,29 @@
+import { ZahedanClock } from "./ZahedanClock";
+import Image from "next/image";
+import { ArrowUpRight, Clock3 } from "lucide-react";
+
 export default function ZahedanMap() {
   return (
-    <div className="w-full h-64 overflow-hidden border border-gray-200 dark:border-transparent grayscale contrast-125" style={{ contentVisibility: "auto", containIntrinsicSize: "auto 256px" }}>
-      <iframe
-        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d114674.52495368541!2d60.79373972648434!3d29.502802742944715!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ec57564d363b869%3A0x8e87851e3436d4f6!2sZahedan%2C+Sistan+and+Baluchestan%2C+Iran!5e0!3m2!1sen!2sus!4v1554477811902!5m2!1sen!2sus"
-        width="100%"
-        height="100%"
-        style={{ border: 0 }}
-        loading="lazy"
-        referrerPolicy="no-referrer-when-downgrade"
-        title="Zahedan Map"
-        className="dark:brightness-[0.85] dark:contrast-[1.1] dark:hue-rotate-180 dark:invert dark:saturate-0"
-        allowFullScreen
-      />
-    </div>
+    <section id="location" aria-labelledby="city-name" className="city-print">
+      <div>
+        <p className="flex items-center gap-2 font-mono text-sm">
+          <Clock3 size={17} /> <ZahedanClock /> local time
+        </p>
+        <h2 id="city-name">Zahedan, Iran</h2>
+        <p dir="rtl" lang="fa" className="font-lalezar w-fit text-4xl text-foreground/70">زاهدان، ایران</p>
+        <a href="https://www.openstreetmap.org/#map=15/29.4934/60.8445"
+          target="_blank" rel="noopener noreferrer"
+          className="mt-7 inline-flex items-center gap-2 font-semibold underline underline-offset-4">
+          Explore the city <ArrowUpRight size={17} />
+        </a>
+      </div>
+      <figure>
+        <Image src="/zahedan.webp" width={1440} height={1440} unoptimized
+          alt="Illustrated street map of central Zahedan in coral, gold and green" />
+        <figcaption className="mt-4 text-center font-mono text-[11px] text-foreground/70">
+          © <a className="underline underline-offset-2" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+        </figcaption>
+      </figure>
+    </section>
   );
 }

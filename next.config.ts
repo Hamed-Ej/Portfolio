@@ -55,9 +55,7 @@ const nextConfig: NextConfig = {
               "font-src 'self' data:",
               "connect-src 'self'",
               "media-src 'self'",
-              // Only the Zahedan map embed on / is framed; everything else stays
-              // unframeable. Without this the map shows "This content is blocked".
-              "frame-src https://www.google.com",
+              "frame-src 'none'",
               "object-src 'none'",
               "base-uri 'none'",
               "form-action 'self'",
