@@ -67,7 +67,7 @@ deploy/freestyle/ deploy script, systemd units, remote shell wrapper, runbook
 | Node.js | 20+ (built on 22 on the server, 26 locally) | Next.js 16 |
 | Python | 3.11+ (3.12 on the server, 3.14 locally) | Flask backend |
 | git | any | deploys build from `origin/main` |
-| Freestyle CLI | latest | only needed to deploy: `npm install -g freestyle@latest && freestyle login` |
+| Freestyle CLI | 0.2.26 | only needed to deploy: `npm install -g freestyle@0.2.26 && freestyle login` |
 
 `gunicorn` is in `backend/requirements.txt` but only runs on Linux; locally the Flask dev server is used.
 

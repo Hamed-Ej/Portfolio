@@ -62,7 +62,7 @@ if (-not $root) { Die 'not inside a git repository' }
 Set-Location $root
 
 if (-not (Get-Command freestyle -ErrorAction SilentlyContinue)) {
-  Die 'the freestyle CLI is missing. Install it with: npm install -g freestyle@latest; freestyle login'
+  Die 'the freestyle CLI is missing. Install it with: npm install -g freestyle@0.2.26; freestyle login'
 }
 
 $currentBranch = (& git rev-parse --abbrev-ref HEAD).Trim()
