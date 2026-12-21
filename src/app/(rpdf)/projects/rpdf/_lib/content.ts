@@ -102,6 +102,9 @@ export type RpdfCopy = {
     lightboxDescription: string;
     closeScreenshot: string;
     figureAlt: string;
+    galleryCommandsAlt: string;
+    galleryThemeAlt: string;
+    galleryLightAlt: string;
     screenshotRegionLabel: string;
     stampNumber: string;
     stampLabel: string;
@@ -326,10 +329,16 @@ export const en: RpdfCopy = {
     viewFullSize: "View full size",
     lightboxTitle: "rPDF — application preview",
     lightboxDescription:
-      "Full-size view of rPDF displaying the QOI specification.",
+      "Full-size views of rPDF displaying the QOI specification, including the command palette, theme preview, and light theme.",
     closeScreenshot: "Close screenshot",
     figureAlt:
-      "rPDF reading a PDF in its dark theme, with the toolbar, tab bar, page thumbnail sidebar, and status bar visible.",
+      "rPDF reading a PDF in its dark Graphite theme, with the tab bar, compact toolbar, and page thumbnail sidebar visible.",
+    galleryCommandsAlt:
+      "rPDF command palette open over the reader, listing actions with their keyboard shortcuts.",
+    galleryThemeAlt:
+      "rPDF theme preview picker open over the reader in the light interface.",
+    galleryLightAlt:
+      "rPDF reading a PDF in its light theme, with the tab bar, compact toolbar, and page thumbnail sidebar visible.",
     screenshotRegionLabel: "rPDF screenshot. Scroll horizontally to pan on small screens.",
     stampNumber: "0",
     stampLabel: "WebViews",
@@ -445,7 +454,7 @@ export const en: RpdfCopy = {
       {
         id: "focus",
         title: "Focus mode and fullscreen",
-        body: "Hide the toolbar, sidebar, and status bar with Focus Mode. Switch to fullscreen when you want the document to fill the screen.",
+        body: "Hide the toolbar, sidebar, and floating status with Focus Mode. Switch to fullscreen when you want the document to fill the screen.",
       },
       {
         id: "keyboard",
@@ -484,7 +493,7 @@ export const en: RpdfCopy = {
         title: "Page themes and focus",
         alt: "rPDF window crop showing the title bar, toolbar, page tabs, and thumbnail sidebar framing the page.",
         lead: "Choose Normal, Dim, Dark, or Sepia for document pages and thumbnails. Settings adds System and community palettes such as Catppuccin, Nord, Gruvbox, Solarized, and Tokyo Night for the application interface.",
-        body: "Focus Mode (Ctrl+Shift+F) hides the toolbar, sidebar, and status bar while keeping the window frame. Presentation Fullscreen (F11) displays only the page.",
+        body: "Focus Mode (Ctrl+Shift+F) hides the toolbar, sidebar, and floating status while keeping the window frame. Presentation Fullscreen (F11) displays only the page.",
         points: [
           "Four page themes",
           "Community themes and System in Settings",
@@ -560,11 +569,11 @@ export const en: RpdfCopy = {
     eyebrow: "Keyboard shortcuts",
     titleTop: "Keyboard",
     titleAccent: "shortcuts.",
-    body: `Browse all 29 shortcuts available in rPDF v${VERSION}. Search by action or key, or filter by category.`,
+    body: `Browse all 32 shortcuts available in rPDF v${VERSION}. Search by action or key, or filter by category.`,
     searchLabel: "Search shortcuts",
     searchPlaceholder: "Search by action or key...",
     filterLabel: "Filter shortcuts by group",
-    total: "29 shortcuts",
+    total: "32 shortcuts",
     showingTemplate: "Showing {visible} of {total}",
     badge: `Complete shortcut reference · v${VERSION}`,
     emptyTitle: "No matching shortcuts.",
@@ -578,7 +587,7 @@ export const en: RpdfCopy = {
       search: "Search",
       selection: "Selection",
     },
-    note: "The page field navigates when you press Enter. Typing a digit replaces the current value. Custom zoom values can be entered directly in the zoom dropdown.",
+    note: "The page field navigates when you press Enter. Typing a digit replaces the current value. Custom zoom values can be entered directly in the zoom dropdown. Editable actions can be rebound in Settings → Shortcuts; conflicts offer a one-click overwrite swap.",
   },
   download: {
     eyebrow: "Download",
@@ -778,9 +787,12 @@ export const fa: RpdfCopy = {
     previewMeta: "rPDF · ویندوز ۱۰ و ۱۱ · سند QOI",
     viewFullSize: "مشاهده تصویر در اندازه اصلی",
     lightboxTitle: "rPDF — نمای واقعی نرم‌افزار",
-    lightboxDescription: "نمای اندازه کامل rPDF هنگام نمایش سند QOI.",
+    lightboxDescription: "نماهای اندازه کامل rPDF هنگام نمایش سند QOI، شامل پالت فرمان، پیش‌نمایش پوسته و پوسته روشن.",
     closeScreenshot: "بستن تصویر",
     figureAlt: "نمایی از rPDF هنگام مطالعه مشخصات فرمت QOI با پوسته تیره.",
+    galleryCommandsAlt: "پالت فرمان rPDF که روی محیط مطالعه باز شده و فهرست عملیات با میانبرهای صفحه‌کلید را نشان می‌دهد.",
+    galleryThemeAlt: "انتخاب‌گر پیش‌نمایش پوسته rPDF که روی محیط مطالعه در رابط روشن باز شده است.",
+    galleryLightAlt: "نمایی از rPDF هنگام مطالعه سند با پوسته روشن، نوار زبانه، نوار ابزار فشرده و نوار کناری بندانگشتی.",
     screenshotRegionLabel:
       "تصویر rPDF. برای جابه‌جایی در صفحه‌های کوچک، افقی اسکرول کنید.",
     stampNumber: "۰",
@@ -897,7 +909,7 @@ export const fa: RpdfCopy = {
       {
         id: "focus",
         title: "حالت تمرکز و تمام‌صفحه",
-        body: "در حالت تمرکز، نوار ابزار، نوار کناری و نوار وضعیت پنهان می‌شوند. در حالت تمام‌صفحه نیز فقط محتوای سند نمایش داده می‌شود.",
+        body: "در حالت تمرکز، نوار ابزار، نوار کناری و نشانگر شناور وضعیت پنهان می‌شوند. در حالت تمام‌صفحه نیز فقط محتوای سند نمایش داده می‌شود.",
       },
       {
         id: "keyboard",
@@ -936,7 +948,7 @@ export const fa: RpdfCopy = {
         title: "پوسته‌های نمایش و حالت تمرکز",
         alt: "برش پنجره rPDF که نوار عنوان، نوار ابزار، زبانه‌های سند و نوار کناری بندانگشتی را در حاشیه صفحه نشان می‌دهد.",
         lead: "صفحات اسناد را در چهار حالت Normal، Dim، Dark و Sepia نمایش دهید. در بخش Settings نیز پوسته System و پوسته‌های اجتماعی مانند Catppuccin، Nord، Gruvbox، Solarized و Tokyo Night برای رابط کاربری در دسترس هستند.",
-        body: "حالت تمرکز (Ctrl+Shift+F) نوار ابزار، نوار کناری و نوار وضعیت را پنهان می‌کند، اما قاب پنجره را حفظ می‌کند. حالت تمام‌صفحه (F11) صفحه را در تمام فضای نمایش قرار می‌دهد.",
+        body: "حالت تمرکز (Ctrl+Shift+F) نوار ابزار، نوار کناری و نشانگر شناور وضعیت را پنهان می‌کند، اما قاب پنجره را حفظ می‌کند. حالت تمام‌صفحه (F11) صفحه را در تمام فضای نمایش قرار می‌دهد.",
         points: [
           "چهار پوسته برای صفحات",
           "پوسته‌های اجتماعی و System در Settings",
@@ -1012,11 +1024,11 @@ export const fa: RpdfCopy = {
     eyebrow: "میانبرهای صفحه‌کلید",
     titleTop: "فهرست کامل",
     titleAccent: "میانبرها.",
-    body: `تمام ۲۹ میانبر نسخه ${VERSION} را مشاهده کنید. می‌توانید بر اساس نام عملیات یا کلید میانبر جست‌وجو کنید و میانبرها را بر اساس دسته‌بندی فیلتر کنید.`,
+    body: `تمام ۳۲ میانبر نسخه ${VERSION} را مشاهده کنید. می‌توانید بر اساس نام عملیات یا کلید میانبر جست‌وجو کنید و میانبرها را بر اساس دسته‌بندی فیلتر کنید.`,
     searchLabel: "جست‌وجو در میانبرها",
     searchPlaceholder: "نام عملیات یا کلید میانبر را وارد کنید...",
     filterLabel: "فیلتر میانبرها بر اساس دسته‌بندی",
-    total: "۲۹ میانبر",
+    total: "۳۲ میانبر",
     showingTemplate: "نمایش {visible} مورد از {total} میانبر",
     badge: `فهرست کامل · نسخه ${VERSION}`,
     emptyTitle: "میانبری با این مشخصات پیدا نشد.",
@@ -1030,7 +1042,7 @@ export const fa: RpdfCopy = {
       search: "جست‌وجو",
       selection: "انتخاب متن",
     },
-    note: "برای رفتن به شماره صفحه موردنظر، پس از وارد کردن مقدار Enter را فشار دهید. با وارد کردن اولین رقم، مقدار قبلی جایگزین می‌شود. در منوی بزرگ‌نمایی نیز می‌توانید مقدار دلخواه را وارد کنید.",
+    note: "برای رفتن به شماره صفحه موردنظر، پس از وارد کردن مقدار Enter را فشار دهید. با وارد کردن اولین رقم، مقدار قبلی جایگزین می‌شود. در منوی بزرگ‌نمایی نیز می‌توانید مقدار دلخواه را وارد کنید. عملیات قابل ویرایش را می‌توانید از مسیر تنظیمات ← میانبرهای صفحه‌کلید تغییر دهید؛ در صورت تداخل، گزینه Overwrite میانبر را با یک کلیک جابه‌جا می‌کند.",
   },
   download: {
     eyebrow: "دریافت نرم‌افزار",

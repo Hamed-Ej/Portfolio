@@ -42,6 +42,30 @@ export function ScreenshotLightbox({ copy }: { copy: RpdfCopy }) {
               sizes="(max-width: 640px) 1080px, 92vw"
               className="block h-auto w-[1080px] max-w-none sm:w-full"
             />
+            <Image
+              src="/projects/rpdf/commands.png"
+              alt={hero.galleryCommandsAlt}
+              width={1280}
+              height={800}
+              sizes="(max-width: 640px) 1080px, 92vw"
+              className="mt-3 block h-auto w-[1080px] max-w-none rounded-[10px] border border-border sm:w-full"
+            />
+            <Image
+              src="/projects/rpdf/theme-preview.png"
+              alt={hero.galleryThemeAlt}
+              width={1280}
+              height={800}
+              sizes="(max-width: 640px) 1080px, 92vw"
+              className="mt-3 block h-auto w-[1080px] max-w-none rounded-[10px] border border-border sm:w-full"
+            />
+            <Image
+              src="/projects/rpdf/light.png"
+              alt={hero.galleryLightAlt}
+              width={1280}
+              height={800}
+              sizes="(max-width: 640px) 1080px, 92vw"
+              className="mt-3 block h-auto w-[1080px] max-w-none rounded-[10px] border border-border sm:w-full"
+            />
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

@@ -91,6 +91,12 @@ export const SHORTCUTS: ShortcutDef[] = [
     },
   },
   {
+    id: "jump-page",
+    group: "reading",
+    keys: ["Ctrl+G"],
+    action: { en: "Jump to a page", fa: "رفتن به شماره صفحه مشخص" },
+  },
+  {
     id: "escape",
     group: "reading",
     keys: ["Esc"],
@@ -130,6 +136,24 @@ export const SHORTCUTS: ShortcutDef[] = [
   },
 
   // Sidebar & view
+  {
+    id: "commands",
+    group: "sidebar",
+    keys: ["Ctrl+K"],
+    action: {
+      en: "Open the command palette (actions, tabs, headings, pages)",
+      fa: "باز کردن پالت فرمان (عملیات، زبانه‌ها، عنوان‌ها و صفحات)",
+    },
+  },
+  {
+    id: "theme-preview",
+    group: "sidebar",
+    keys: ["Ctrl+Shift+A"],
+    action: {
+      en: "Preview app themes, then Enter to save or Esc to cancel",
+      fa: "پیش‌نمایش پوسته‌های برنامه؛ Enter برای ذخیره و Esc برای لغو",
+    },
+  },
   {
     id: "sidebar",
     group: "sidebar",

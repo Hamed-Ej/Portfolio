@@ -27,8 +27,8 @@ const card = h(
       width: "100%",
       height: "100%",
       display: "flex",
-      background: "#0D0B09",
-      color: "#F3ECE4",
+      background: "#101113",
+      color: "#F0F0F2",
       padding: "56px",
       gap: "44px",
       fontFamily: "Geist",
@@ -61,14 +61,14 @@ const card = h(
       ),
       h(
         "div",
-        { style: { fontSize: 22, lineHeight: 1.4, color: "#9C8F83" } },
+        { style: { fontSize: 22, lineHeight: 1.4, color: "#B0B1BA" } },
         "A fast, minimal, native PDF reader for Windows. Built in Rust with GPUI and hayro."
       )
     ),
     h(
       "div",
-      { style: { display: "flex", fontSize: 17, color: "#FFA45C", letterSpacing: 0.2 } },
-      "v0.0.3 · Windows 10/11 x64 · MIT · Free and open source"
+      { style: { display: "flex", fontSize: 17, color: "#B4CCFF", letterSpacing: 0.2 } },
+      "v0.0.4 · Windows 10/11 x64 · MIT · Free and open source"
     )
   ),
   h(
@@ -87,8 +87,8 @@ const card = h(
           width: "100%",
           display: "flex",
           padding: "6px",
-          background: "#110F0D",
-          border: "1px solid #30271F",
+          background: "#191A1D",
+          border: "1px solid #35363C",
           borderRadius: 12,
         },
       },
