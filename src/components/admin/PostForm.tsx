@@ -37,14 +37,15 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [savedDraft, setSavedDraft] = useState<PostFormInitial | null>(null);
+  // undefined while checking storage, null when autosave can resume.
+  const [savedDraft, setSavedDraft] = useState<PostFormInitial | null>();
   const router = useRouter();
   const draftKey = `portfolio:draft:${mode}:${initial.id ?? 'new'}`;
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(draftKey);
-      if (!raw) return;
+      if (!raw) return setSavedDraft(null);
       const parsed = JSON.parse(raw) as PostFormInitial;
       const differs =
         parsed.title !== initial.title ||
@@ -54,14 +55,16 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
         (parsed.cover_image || '') !== (initial.cover_image || '') ||
         parsed.status !== (initial.status || 'draft') ||
         (parsed.lang || 'en') !== (initial.lang || 'en');
-      if (differs) setSavedDraft(parsed);
+      setSavedDraft(differs ? parsed : null);
     } catch {
-      // ignore corrupt localStorage
+      setSavedDraft(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey]);
 
   useEffect(() => {
+    // Keep the stored copy intact until the author resolves the recovery prompt.
+    if (savedDraft !== null || saving) return;
     const id = setTimeout(() => {
       try {
         const hasContent = title || slug || excerpt || content || cover;
@@ -75,7 +78,7 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
       }
     }, 400);
     return () => clearTimeout(id);
-  }, [draftKey, title, slug, excerpt, content, cover, status, lang]);
+  }, [draftKey, savedDraft, saving, title, slug, excerpt, content, cover, status, lang]);
 
   function restoreDraft() {
     if (!savedDraft) return;
@@ -128,6 +131,7 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
   }
 
   async function save() {
+    if (uploading || saving || savedDraft !== null) return;
     setErr('');
     setSaving(true);
     try {
@@ -248,8 +252,8 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
         {err ? <div className="text-sm text-red-600 dark:text-red-400 border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-3">{err}</div> : null}
 
         <div className="flex gap-3">
-          <button onClick={save} disabled={saving || !title.trim()} className="bg-foreground text-background px-6 py-2 text-xs tracking-widest uppercase hover:opacity-90 disabled:opacity-50">
-            {saving ? 'Saving…' : mode === 'new' ? 'Publish' : 'Save'}
+          <button onClick={save} disabled={saving || uploading || savedDraft !== null || !title.trim()} className="bg-foreground text-background px-6 py-2 text-xs tracking-widest uppercase hover:opacity-90 disabled:opacity-50">
+            {saving ? 'Saving…' : uploading ? 'Uploading…' : status === 'draft' ? 'Save draft' : mode === 'new' ? 'Publish' : 'Save'}
           </button>
           <button type="button" onClick={() => router.push('/admin')} className="border border-gray-200 px-6 py-2 text-xs tracking-widest uppercase hover:border-foreground">
             Cancel

@@ -38,8 +38,10 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
-      # No backend runs here on purpose: every fetch in src/lib falls back
-      # gracefully, so a build with no API is exactly the "API is down" case.
+      - name: Blog regression tests
+        run: node --experimental-strip-types --test tests/blog.test.mjs
+
+      # The build must also work without a running backend.
       - name: Build
         run: npm run build
         env:
@@ -190,7 +192,7 @@ jobs:
           node-version: 22
 
       - name: Install Freestyle CLI
-        run: npm install --global freestyle@latest
+        run: npm install --global freestyle@0.2.26
 
       # Tests already passed in the frontend/backend jobs, so skip the local
       # gate and let setup.sh rebuild on the VM. The script still verifies the

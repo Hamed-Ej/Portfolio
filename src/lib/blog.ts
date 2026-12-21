@@ -23,24 +23,24 @@ export function isRTL(post: Pick<Post, 'lang' | 'title'> & { content_md?: string
 
 const backendUrl = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
-export async function fetchPosts(): Promise<Post[]> {
-  try {
-    const res = await fetch(`${backendUrl}/api/posts`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    return (await res.json()) as Post[];
-  } catch {
-    return [];
-  }
+const pageSize = 50;
+
+export async function fetchPosts(page: number) {
+  const offset = (page - 1) * pageSize;
+  const res = await fetch(`${backendUrl}/api/posts?limit=${pageSize + 1}&offset=${offset}`, { next: { revalidate: 60 } });
+  if (!res.ok) throw new Error(`Failed to load posts (${res.status})`);
+  const posts = (await res.json()) as Post[];
+  if (!Array.isArray(posts)) throw new Error("Invalid post list");
+  return { posts: posts.slice(0, pageSize), hasNext: posts.length > pageSize };
 }
 
 export async function fetchPost(slug: string): Promise<Post | null> {
-  try {
-    const res = await fetch(`${backendUrl}/api/posts/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    return (await res.json()) as Post;
-  } catch {
-    return null;
-  }
+  const res = await fetch(`${backendUrl}/api/posts/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Failed to load post (${res.status})`);
+  const post = (await res.json()) as Post;
+  if (!post?.slug) throw new Error("Invalid post");
+  return post;
 }
 
 export async function fetchAllSlugs(): Promise<string[]> {

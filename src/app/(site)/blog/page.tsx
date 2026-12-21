@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { fetchPosts, isRTL } from "@/lib/blog";
 import { AnimatedStagger, AnimatedItem } from "@/components/AnimatedSection";
 
@@ -8,8 +9,14 @@ export const metadata: Metadata = {
   description: "Writings on health, systems, and infrastructure by Hamed Ejbari.",
 };
 
-export default async function BlogPage() {
-  const posts = await fetchPosts();
+export default async function BlogPage({ searchParams }: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
+  const raw = (await searchParams).page ?? "1";
+  if (typeof raw !== "string" || !/^[1-9]\d{0,9}$/.test(raw)) notFound();
+  const page = Number(raw);
+  const { posts, hasNext } = await fetchPosts(page);
+  if (page > 1 && !posts.length) notFound();
   return (
     <AnimatedStagger className="py-24">
       <AnimatedItem>
@@ -50,6 +57,13 @@ export default async function BlogPage() {
             );
           })}
         </AnimatedStagger>
+      )}
+      {(page > 1 || hasNext) && (
+        <nav aria-label="Blog pages" className="mt-8 flex items-center justify-center gap-6 text-sm">
+          {page > 1 && <Link className="underline" href={page === 2 ? "/blog" : `/blog?page=${page - 1}`}>← Newer posts</Link>}
+          <span aria-current="page">Page {page}</span>
+          {hasNext && <Link className="underline" href={`/blog?page=${page + 1}`}>Older posts →</Link>}
+        </nav>
       )}
     </AnimatedStagger>
   );
