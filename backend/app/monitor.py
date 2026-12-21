@@ -35,7 +35,7 @@ def _now():
 
 
 def _state():
-    state = ServerState.query.get(1)
+    state = db.session.get(ServerState, 1)
     if state is None:
         state = ServerState(id=1, boot_at=_now(), last_seen_at=_now())
         db.session.add(state)

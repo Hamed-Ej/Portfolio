@@ -334,7 +334,7 @@ def dashboard():
 
     # --- uptime / downtime (recorded by monitor.py) ---
     now_naive = datetime.now(timezone.utc).replace(tzinfo=None)
-    state_row = ServerState.query.get(1)
+    state_row = db.session.get(ServerState, 1)
     tracked_since = state_row.created_at if state_row else now_naive
     all_downtimes = Downtime.query.order_by(Downtime.started_at.desc()).all()
 
