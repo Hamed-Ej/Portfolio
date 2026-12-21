@@ -13,7 +13,7 @@ Environment=FLASK_DEBUG=0
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONDONTWRITEBYTECODE=1
 # Bound to loopback only: the Next.js server proxies /api/ and /uploads/.
-ExecStart=__APP_DIR__/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:__BACKEND_PORT__ --timeout 60 --access-logfile - --error-logfile - main:app
+ExecStart=__APP_DIR__/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:__BACKEND_PORT__ --timeout 60 --no-control-socket --access-logfile - --error-logfile - main:app
 Restart=always
 RestartSec=2
 
