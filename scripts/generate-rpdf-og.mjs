@@ -68,7 +68,7 @@ const card = h(
     h(
       "div",
       { style: { display: "flex", fontSize: 17, color: "#FFA45C", letterSpacing: 0.2 } },
-      "v0.0.2 · Windows 10/11 x64 · MIT · Free and open source"
+      "v0.0.3 · Windows 10/11 x64 · MIT · Free and open source"
     )
   ),
   h(

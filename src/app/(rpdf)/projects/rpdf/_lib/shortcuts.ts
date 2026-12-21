@@ -70,6 +70,12 @@ export const SHORTCUTS: ShortcutDef[] = [
     action: { en: "Scroll through the document", fa: "پیمایش روان سند" },
   },
   {
+    id: "pan",
+    group: "reading",
+    keys: ["Shift+Wheel"],
+    action: { en: "Pan across a zoomed page", fa: "پیمایش افقی صفحه در حالت بزرگ‌نمایی" },
+  },
+  {
     id: "scrollbar",
     group: "reading",
     keys: ["Scrollbar drag", "Track click"],
@@ -158,13 +164,13 @@ export const SHORTCUTS: ShortcutDef[] = [
     id: "sidebar-move",
     group: "sidebar",
     keys: ["↑", "↓"],
-    action: { en: "Navigate sidebar page selection", fa: "جابه‌جایی بین صفحات در نوار کناری" },
+    action: { en: "Move through pages, outline entries, bookmarks or search results", fa: "حرکت بین صفحات، فهرست مطالب، نشانک‌ها یا نتایج جست‌وجو" },
   },
   {
     id: "sidebar-open",
     group: "sidebar",
     keys: ["Enter"],
-    action: { en: "Open the selected page", fa: "رفتن به صفحه انتخاب‌شده" },
+    action: { en: "Jump to the selected sidebar item", fa: "رفتن به مورد انتخاب‌شده در نوار کناری" },
   },
   {
     id: "sidebar-return",
