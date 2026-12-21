@@ -1,0 +1,10 @@
+Realistic Human Heart by neshallads
+https://sketchfab.com/3d-models/realistic-human-heart-3f8072336ce94d18b3d0d055a1ece089
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+GLB source copy
+https://github.com/yihalem123/Human-Organ3D/blob/main/models/heart.glb
+
+Textures resized and encoded as WebP. The portfolio adds color grading,
+lighting, interactive rotation and a stylized heartbeat animation.

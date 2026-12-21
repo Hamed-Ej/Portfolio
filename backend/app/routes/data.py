@@ -11,11 +11,11 @@ def get_status():
 @data_bp.route('/profile', methods=['GET'])
 def get_profile():
     return jsonify({
-        'bio': 'Health teacher and systems engineer based in Zahedan. Focused on clear teaching and reliable infrastructure.',
+        'bio': 'Developer and health teacher in Zahedan, Iran. I build open-source tools, from Python scripts to a PDF reader for Windows.',
         'skills': [
-            {'id': '01', 'name': 'Linux', 'detail': 'Servers, networking and self-hosting.'},
-            {'id': '02', 'name': 'Python', 'detail': 'Automation, backends and tooling.'},
-            {'id': '03', 'name': 'Hardware', 'detail': 'From components to operating systems.'}
+            {'id': '01', 'name': 'Linux', 'detail': 'I run my own servers and host my projects on Linux.'},
+            {'id': '02', 'name': 'Python', 'detail': 'I write scripts to automate repetitive tasks and build APIs with Flask.'},
+            {'id': '03', 'name': 'Hardware', 'detail': 'I like exploring how operating systems talk to hardware.'}
         ]
     })
 

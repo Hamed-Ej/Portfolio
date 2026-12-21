@@ -1,47 +1,46 @@
 import type { Metadata } from "next";
-import { AnimatedStagger, AnimatedItem } from "@/components/AnimatedSection";
+import ZahedanMap from "@/components/ZahedanMap";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "About Hamed Ejbari — health teacher and systems engineer from Zahedan.",
+  description: "Meet Hamed Ejbari, a developer and health teacher in Zahedan, Iran.",
 };
 
 const skills = [
-  { id: "01", name: "Linux", detail: "Servers, networking and self-hosting." },
-  { id: "02", name: "Python", detail: "Automation, backends and tooling." },
-  { id: "03", name: "Hardware", detail: "From components to operating systems." },
+  { name: "Linux", detail: "I run my own servers and host my projects on Linux." },
+  { name: "Python", detail: "I write scripts to automate repetitive tasks and build APIs with Flask." },
+  { name: "Hardware", detail: "I like exploring how operating systems talk to hardware." },
 ];
 
 export default function About() {
   return (
-    <AnimatedStagger className="py-24">
-      <AnimatedItem>
-        <h1 className="text-5xl md:text-6xl font-black tracking-tighter mb-16">About</h1>
-      </AnimatedItem>
+    <div className="folio interior py-14 md:py-20">
+      <div>
+        <h1 className="site-title">About</h1>
+      </div>
 
       <div className="grid md:grid-cols-2 gap-16">
-        <AnimatedItem>
-          <h2 className="text-xs tracking-widest text-gray-400 uppercase mb-6">About</h2>
-          <p className="text-lg text-gray-500 dark:text-gray-400 leading-relaxed border-l-2 border-foreground pl-6">
-            I&apos;m a health teacher and systems engineer based in Zahedan. I work on human health and on reliable tech — teaching, coaching and building infrastructure that is simple and maintainable.
+        <div>
+          <p className="text-2xl md:text-3xl leading-snug tracking-tight">
+            I&apos;m Hamed, a developer and health teacher in Zahedan, Iran. In class, I use everyday examples to explain how the body works. Outside the classroom, I build tools I want to use myself, like <a className="underline underline-offset-4" href="/projects/rpdf">rPDF</a>, a lightweight PDF reader for Windows.
           </p>
-        </AnimatedItem>
+        </div>
 
-        <AnimatedItem>
-          <h2 className="text-xs tracking-widest text-gray-400 uppercase mb-6">Focus</h2>
+        <div>
+          <h2 className="text-2xl font-semibold mb-6">What I work with</h2>
           <ul className="space-y-6">
             {skills.map((skill) => (
-              <li key={skill.id} className="group flex items-start gap-4">
-                <span className="font-bold text-3xl text-gray-200 dark:text-gray-700 group-hover:text-foreground transition-colors">{skill.id}</span>
+              <li key={skill.name} className="group flex items-start gap-4">
                 <div>
                   <span className="block font-bold text-foreground">{skill.name}</span>
-                  <span className="text-gray-500 dark:text-gray-400 text-sm">{skill.detail}</span>
+                  <span className="text-foreground/75">{skill.detail}</span>
                 </div>
               </li>
             ))}
           </ul>
-        </AnimatedItem>
+        </div>
       </div>
-    </AnimatedStagger>
+      <ZahedanMap />
+    </div>
   );
 }

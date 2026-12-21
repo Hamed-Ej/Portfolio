@@ -1,7 +1,7 @@
 export default function GitHubTracker() {
   return (
-    <div className="mb-12 border border-gray-200 dark:border-transparent p-4 bg-background grayscale contrast-125 dark:grayscale dark:contrast-100">
-      <h2 className="text-xs tracking-widest text-gray-500 uppercase mb-4">// CONTRIBUTIONS_CALENDAR</h2>
+    <div className="mt-12 bg-background grayscale contrast-125 dark:grayscale dark:contrast-100">
+      <h2 className="text-2xl font-semibold tracking-tight mb-6">GitHub contributions</h2>
       {/* eslint-disable @next/next/no-img-element */}
       <img
         src="https://ghchart.rshah.org/Hamed-Ej"
