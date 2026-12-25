@@ -17,7 +17,7 @@ export default function ZahedanMap() {
           Explore the city <ArrowUpRight size={17} />
         </a>
       </div>
-      <figure>
+      <figure data-scene="map">
         <Image src="/zahedan.webp" width={1440} height={1440} unoptimized
           alt="Illustrated street map of central Zahedan in coral, gold and green" />
         <figcaption className="mt-4 text-center font-mono text-[11px] text-foreground/70">

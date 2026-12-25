@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ArrowUpRight } from "lucide-react";
 import GitHubTracker from "@/components/GitHubTracker";
 import { FeaturedProject } from "@/components/FeaturedProject";
 import { getProjects } from "@/lib/projects";
@@ -22,11 +23,11 @@ export default async function Projects() {
               href={project.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group block border-t border-foreground/25 py-7 hover:border-[#ff602b] h-full"
+              className="group block border-t border-foreground/25 py-7 hover:border-foreground h-full"
             >
-              <div className="flex justify-between items-start mb-3">
-                <h3 className="text-2xl tracking-tight font-semibold break-words">{project.name}</h3>
-                <span className="text-xl group-hover:text-[#ff602b]">&rarr;</span>
+              <div className="flex justify-between items-center gap-3 mb-3">
+                <h3 className="min-w-0 text-2xl tracking-tight font-semibold break-words">{project.name}</h3>
+                <ArrowUpRight aria-hidden className="shrink-0 transition-transform group-hover:text-[var(--signal)] motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </div>
               <p className="text-base leading-relaxed text-foreground/70">{project.desc}</p>
             </a>

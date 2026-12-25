@@ -1,6 +1,7 @@
 .route-pulse { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .page-content, .rpdf-shell > main { animation: reveal-page .48s cubic-bezier(.2,.72,.17,1) backwards; }
+  .page-content:not(:has(.portfolio-home)), .rpdf-shell > main { animation: reveal-page .48s cubic-bezier(.2,.72,.17,1) backwards; }
+  .page-arrival:has(.portfolio-home) .route-pulse { display: none; }
   .route-pulse {
     display: block;
     position: fixed;

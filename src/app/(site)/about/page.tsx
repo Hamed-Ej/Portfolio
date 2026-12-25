@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import ZahedanMap from "@/components/ZahedanMap";
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 const skills = [
   { name: "Linux", detail: "I run my own servers and host my projects on Linux." },
   { name: "Python", detail: "I write scripts to automate repetitive tasks and build APIs with Flask." },
-  { name: "Hardware", detail: "I like exploring how operating systems talk to hardware." },
+  { name: "Rust", detail: "I built rPDF with GPUI for the interface and hayro for rendering PDF pages." },
 ];
 
 export default function About() {
@@ -23,6 +24,11 @@ export default function About() {
         <div>
           <p className="text-2xl md:text-3xl leading-snug tracking-tight">
             I&apos;m Hamed, a developer and health teacher in Zahedan, Iran. In class, I use everyday examples to explain how the body works. Outside the classroom, I build tools I want to use myself, like <a className="underline underline-offset-4" href="/projects/rpdf">rPDF</a>, a lightweight PDF reader for Windows.
+          </p>
+          <p className="mt-6 text-lg text-foreground/75">
+            I studied school health at Zahedan University of Medical Sciences.
+            I’m looking for a backend or software engineering internship.{" "}
+            <Link href="/contact" className="underline underline-offset-4">Get in touch</Link>
           </p>
         </div>
 

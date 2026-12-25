@@ -132,8 +132,8 @@ export function HeartStudy() {
         // Keep the slider in place if it was used while the model was loading.
         if (!loaded) setCompare(true);
       }}>
-        <Image src="/heart.png" width={1254} height={1254} preload
-          sizes="(max-width: 767px) 84vw, (max-width: 1360px) 37vw, 475px"
+        <Image src="/heart.png" width={1254} height={1254} loading="eager"
+          sizes="(max-width: 767px) 84vw, 500px"
           alt="An anatomical engraving of a heart that resolves into code"
           hidden={live}
           style={{ clipPath: ready ? `inset(0 ${100-split}% 0 0)` : undefined }}
