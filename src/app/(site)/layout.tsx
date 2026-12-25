@@ -63,8 +63,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f1ea" },
+    { media: "(prefers-color-scheme: dark)", color: "#1b1b19" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -95,17 +95,17 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col font-mono bg-background text-foreground" suppressHydrationWarning>
+      <body id="top" className="min-h-full flex flex-col font-mono bg-background text-foreground" suppressHydrationWarning>
         <ThemeProvider>
           <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 bg-foreground text-background px-3 py-1 text-xs uppercase tracking-widest z-[100]">
             Skip to content
           </a>
           <Navbar />
-          <main id="main-content" className="max-w-[1360px] mx-auto px-6 flex-grow w-full">
+          <main id="main-content" className="site-main flex-grow w-full">
             {children}
           </main>
           <footer className="border-t border-foreground/15 mt-16">
-            <div className="max-w-[1360px] mx-auto px-6 py-8 flex justify-between items-center text-xs sm:text-sm text-foreground/70 [font-family:var(--font-display)]">
+            <div className="site-footer py-8 flex justify-between items-center text-xs sm:text-sm text-foreground/70 [font-family:var(--font-display)]">
               <span>&copy; {new Date().getFullYear()} Hamed Ejbari</span>
               <Link href="/#location" className="hover:underline">Zahedan, Iran</Link>
             </div>

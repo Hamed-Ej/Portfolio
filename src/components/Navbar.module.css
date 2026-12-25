@@ -1,0 +1,141 @@
+.nav {
+  padding-inline: var(--gutter);
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(14px, 1.05vw, 18px);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--background);
+}
+
+.brand {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.brand svg { width: clamp(38px, 3.3vw, 64px); height: auto; overflow: visible; }
+.brand svg g { stroke-width: 60px; }
+.brand:hover { color: var(--signal); }
+.brand path { transition: transform .38s ease; }
+.brand:hover path:nth-child(4) { transform: translateX(-18px); }
+.brand:hover path:nth-child(5) { transform: translateX(36px); }
+.brand:hover path:nth-child(6) { transform: translateX(-18px); }
+
+.contact, .toggle {
+  display: flex;
+  gap: 10px;
+  min-height: 40px;
+  padding-inline: 14px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  letter-spacing: inherit;
+  transition: background-color .25s, color .25s;
+}
+
+.contact, .nav > .toggle:hover, .panel {
+  background: var(--foreground);
+  color: var(--background);
+}
+.contact:hover, .panel .toggle:hover { color: var(--foreground); background: var(--background); }
+.toggle svg, .contact svg { transition: transform .38s cubic-bezier(.2,.78,.16,1); }
+.toggle:hover svg { transform: rotate(90deg); }
+.contact:hover svg { transform: translate(2px,-2px); }
+
+.panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  height: 100dvh;
+  width: min(100vw, clamp(440px, 40vw, 800px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(100%);
+  transition: transform .5s cubic-bezier(.65,0,.2,1), display .5s allow-discrete, overlay .5s allow-discrete;
+}
+
+.panel::backdrop {
+  background: transparent;
+  backdrop-filter: blur(0);
+  transition: background .5s, backdrop-filter .5s, display .5s allow-discrete, overlay .5s allow-discrete;
+}
+
+.panel[open] { transform: none; }
+.panel[open]::backdrop { background: rgb(15 12 10 / .34); backdrop-filter: blur(6px); }
+@starting-style {
+  .panel[open] { transform: translateX(100%); }
+  .panel[open]::backdrop { background: transparent; backdrop-filter: blur(0); }
+}
+
+:global(html):has(.panel[open]) { overflow: hidden; }
+.nav:has(.panel[open]) + main { translate: -7vw 0; }
+.nav + main { transition: translate .58s cubic-bezier(.65,0,.2,1); }
+
+.panel > div {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: calc((var(--header-height) - 40px) / 2) var(--gutter);
+}
+.panel .toggle { align-self: flex-end; border-color: currentColor; }
+.panel :focus-visible { outline-color: currentColor; }
+.links { margin-block: 6vh auto; padding-bottom: 44px; }
+.links a {
+  display: block;
+  width: fit-content;
+  overflow: hidden;
+  font-size: clamp(40px, min(5.3vw, 9svh), 92px);
+  line-height: 1.11;
+  letter-spacing: -.055em;
+}
+.links span { display: block; padding-right: .4em; transition: translate .35s; }
+.links a:hover span { translate: .2em; }
+.links a[aria-current] span::after {
+  content: "";
+  display: inline-block;
+  width: .15em;
+  height: .15em;
+  margin-left: .1em;
+  background: var(--signal);
+  vertical-align: super;
+}
+.tools, .tools a { display: flex; align-items: center; gap: 8px; }
+.tools { justify-content: space-between; }
+.tools button { border-color: currentColor; }
+.tools button:hover { background: var(--background); color: var(--foreground); }
+.tools a:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel[open] .links span { animation: rise .5s var(--delay,.22s) cubic-bezier(.2,.78,.16,1) backwards; }
+  .links a:nth-child(2) { --delay: .27s; }
+  .links a:nth-child(3) { --delay: .32s; }
+  .links a:nth-child(4) { --delay: .37s; }
+  .links a:nth-child(5) { --delay: .42s; }
+  @keyframes rise { from { transform: translateY(110%) rotate(6deg); } }
+}
+
+@media (max-width: 540px) {
+  .contact, .toggle { padding-inline: 10px; gap: 6px; }
+  .links a { font-size: clamp(44px, 13vw, 64px); }
+}
+
+.nav:has(+ main [data-contrast]) {
+  background: var(--foreground);
+  color: var(--background);
+  --ring: var(--background);
+}
+.nav:has(+ main [data-contrast]) > :is(.contact, .toggle) { border-color: color-mix(in srgb, var(--background) 35%, transparent); }
+.nav:has(+ main [data-contrast]) > :is(.contact, .toggle:hover) { background: var(--background); color: var(--foreground); }
+.nav:has(+ main [data-contrast]) > .contact:hover { background: var(--foreground); color: var(--background); }

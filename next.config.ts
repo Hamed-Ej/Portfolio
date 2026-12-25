@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const backendUrl = process.env.BACKEND_URL || "http://localhost:5000";
 
 const nextConfig: NextConfig = {
+  // The idle badge sits over the first letter of the full-width nameplate.
+  devIndicators: false,
   output: "standalone",
   compress: true,
   poweredByHeader: false,
