@@ -1,0 +1,12 @@
+.venv
+venv
+**/__pycache__
+**/*.pyc
+.env*
+*.log
+
+# Keep the seed database, but leave runtime files on the host.
+instance/uploads
+instance/*.db-shm
+instance/*.db-wal
+instance/*.db-journal
