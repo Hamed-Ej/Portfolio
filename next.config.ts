@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   experimental: {
-    optimizePackageImports: ["framer-motion", "react-markdown", "next-themes"],
+    optimizePackageImports: ["react-markdown", "next-themes"],
     // The app has two root layouts ((site) and (rpdf)), so unmatched URLs need
     // app/global-not-found.tsx to render a complete 404 document.
     globalNotFound: true,
