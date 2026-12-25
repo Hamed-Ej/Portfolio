@@ -27,7 +27,7 @@ service in the same repo.
 
 | Part | Technology | Runs on |
 | --- | --- | --- |
-| Frontend | Next.js 16.5 (App Router, Turbopack), React 19, Tailwind CSS v4, framer-motion, next-themes | port `3000` |
+| Frontend | Next.js 16.5 (App Router, Turbopack), React 19, Tailwind CSS v4, next-themes | port `3000` |
 | Backend | Flask 3.1, SQLAlchemy 2 + SQLite, PyJWT, argon2, markdown + bleach | port `5000` |
 | Blog rendering | Markdown stored in SQLite (`content_md`), rendered with react-markdown + remark-gfm + rehype-highlight; English/Farsi with RTL detection | frontend |
 | Hosting | One Freestyle VM (Ubuntu 24.04), two unprivileged systemd services, TLS at the Freestyle edge | — |
