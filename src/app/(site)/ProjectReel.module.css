@@ -1,0 +1,74 @@
+.viewport {
+  position: relative;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
+}
+.track {
+  display: flex;
+  transition: transform .68s cubic-bezier(.65,0,.2,1);
+}
+.viewport[data-dragging] .track { transition: none; }
+.slide { flex: 0 0 100%; min-width: 0; }
+.slide > a { height: 100%; outline-offset: -3px; }
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  transition: background-color .2s;
+}
+.controls button:first-child { margin-left: -10px; }
+.controls button:hover { background: var(--line); }
+.progress {
+  margin-inline: 20px;
+  height: 2px;
+  flex: 1;
+  background: var(--line);
+}
+.progress div {
+  height: 100%;
+  background: var(--signal);
+  transition: transform .68s cubic-bezier(.65,0,.2,1);
+}
+.cursor { display: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cursor {
+    display: flex;
+    position: absolute;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 50%;
+    background: var(--foreground);
+    color: var(--background);
+    width: 92px;
+    height: 92px;
+    font-size: 14px;
+    font-weight: 600;
+    left: var(--left, 50%);
+    top: var(--top, 50%);
+    translate: -50% -50%;
+    scale: .35;
+    opacity: 0;
+    transition: scale .3s var(--ease), opacity .2s;
+    pointer-events: none;
+  }
+  .viewport:has([data-preview]:hover) .cursor, .viewport[data-dragging] .cursor {
+    opacity: 1;
+    scale: 1;
+  }
+  .viewport [data-preview] { cursor: none; }
+  .viewport[data-dragging] .cursor { scale: .8; }
+}

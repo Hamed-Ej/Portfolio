@@ -9,7 +9,9 @@ function progress(scene: string, top: number, height: number, viewport: number) 
     case "cover": return window.scrollY / viewport;
     case "story": return (viewport * .32 - top) / Math.max(1, height - viewport * .62);
     case "expand": return (viewport - top) / (viewport * .5);
-    case "map": return (viewport - top) / (viewport * .72);
+    case "statement": return (viewport - top) / (viewport * .62);
+    case "footer": return (viewport - top) / Math.min(height, viewport);
+    case "map": return (viewport - top) / (height > viewport * 1.3 && window.innerWidth >= 900 ? viewport * 1.13 : viewport * .72);
     default: return (viewport - top) / Math.min(viewport * .16, 145);
   }
 }
@@ -21,6 +23,8 @@ export function MotionPage({ children }: { children: ReactNode }) {
     const root = page.current!;
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
     const scenes = Array.from(root.querySelectorAll<HTMLElement>("[data-scene]"));
+    const inverse = Array.from(root.querySelectorAll<HTMLElement>("[data-inverse]"));
+    const header = document.querySelector("nav");
     const emblem = root.querySelector<SVGGElement>("#name svg > g")!;
     const destination = root.querySelector<HTMLElement>("[data-pixels]")!;
     const pixels = destination.querySelector("svg")!;
@@ -52,6 +56,13 @@ export function MotionPage({ children }: { children: ReactNode }) {
     function draw() {
       frame = 0;
       if (window.scrollY > 4) root.removeAttribute("data-enter");
+      const edge = (header?.offsetHeight ?? 0) + .5;
+      const contrast = inverse.some(element => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return top <= edge && bottom > edge;
+      });
+      root.toggleAttribute("data-contrast", contrast);
+      if (preference.matches) return;
       const values = scenes.map(element => {
         const { top, height } = element.getBoundingClientRect();
         const value = progress(element.dataset.scene!, top, height, window.innerHeight);
@@ -83,6 +94,9 @@ export function MotionPage({ children }: { children: ReactNode }) {
 
     function start() {
       stop();
+      window.addEventListener("scroll", schedule, { passive: true });
+      resize.observe(root);
+      draw();
       if (preference.matches) {
         root.removeAttribute("data-enter");
         return;
@@ -94,9 +108,6 @@ export function MotionPage({ children }: { children: ReactNode }) {
         stopInertiaOnNavigate: true,
         prevent: node => node instanceof HTMLDialogElement,
       });
-      window.addEventListener("scroll", schedule, { passive: true });
-      resize.observe(root);
-      draw();
     }
 
     start();

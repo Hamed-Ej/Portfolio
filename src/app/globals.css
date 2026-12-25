@@ -155,6 +155,7 @@ main:has([data-admin-shell]) {
   padding-inline: var(--gutter);
 }
 .site-main:has(.portfolio-home) { max-width: none; }
+.site-main:has(.portfolio-home) + footer { display: none; }
 .site-footer { max-width: 1360px; margin-inline: auto; padding-inline: var(--gutter); }
 
 /* A fine paper texture across the printed surface, including the masthead. */
