@@ -7,6 +7,8 @@
   align-content: center;
   width: min(100%, 67svh, 800px);
   padding: 12px 0;
+  /* Keep the image blending with the page color while the entrance animation isolates it. */
+  background-color: var(--background);
   cursor: pointer;
 }
 
