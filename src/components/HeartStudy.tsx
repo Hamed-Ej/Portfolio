@@ -43,7 +43,7 @@ export function HeartStudy() {
   const [loaded, setLoaded] = useState(false);
   const [compare, setCompare] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const live = loaded && !compare;
+  const live = loaded && (!ready || !compare);
   const pose = useRef({ yaw: 0, pitch: 0 });
   const drag = useRef<{ x: number; y: number } | null>(null);
   const redraw = useRef(() => {});
@@ -128,18 +128,23 @@ export function HeartStudy() {
 
   return (
     <figure className="heart-study">
-      <div className="heart-frame" onPointerDownCapture={() => {
-        // Keep the slider in place if it was used while the model was loading.
-        if (!loaded) setCompare(true);
-      }}>
+      <div className="heart-frame">
         <Image src="/heart.png" width={1254} height={1254} loading="eager"
           sizes="(max-width: 767px) 84vw, 500px"
           alt="An anatomical engraving of a heart that resolves into code"
           hidden={live}
           style={{ clipPath: ready ? `inset(0 ${100-split}% 0 0)` : undefined }}
-          onLoad={e => { if (layer.current) setReady(renderCode(e.currentTarget, layer.current)); }} />
+          onLoad={e => {
+            if (!layer.current) return;
+            try {
+              setReady(renderCode(e.currentTarget, layer.current));
+            } catch {
+              setReady(false);
+            }
+          }}
+          onError={() => setReady(false)} />
         <canvas ref={layer} width={1520} height={1520} aria-hidden hidden={live}
-          style={{ clipPath: `inset(0 0 0 ${split}%)` }} />
+          style={{ visibility: ready ? "visible" : "hidden", clipPath: `inset(0 0 0 ${split}%)` }} />
         <canvas ref={model} className="heart-model" tabIndex={live ? 0 : -1}
           aria-label="3D heart. Drag or use the arrow keys to rotate. Home resets the view."
           role="img" aria-hidden={!live} style={{ visibility: live ? "visible" : "hidden" }}
@@ -169,13 +174,14 @@ export function HeartStudy() {
           <input type="range" min="0" max="100" value={split}
             aria-label="Compare anatomy and code"
             aria-valuetext={`${split}% anatomy, ${100-split}% code`}
+            onPointerDown={() => setCompare(true)}
             onChange={e => { setCompare(true); setSplit(e.currentTarget.valueAsNumber); }} />
           <span className="heart-divider" style={{ left: split + "%" }} aria-hidden>
             <ChevronsLeftRight size={21} />
           </span>
         </>}
       </div>
-      <figcaption onClickCapture={() => { if (!loaded) setCompare(true); }}>
+      <figcaption onClickCapture={() => { if (ready && !loaded) setCompare(true); }}>
         {live ? <>
           <button aria-label={playing ? "Pause heartbeat" : "Play heartbeat"} onClick={() => setPlaying(v => !v)}>
             {playing ? <Pause size={16} /> : <Play size={16} />}

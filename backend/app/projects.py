@@ -10,6 +10,7 @@ deploy needed.
 from html.parser import HTMLParser
 import logging
 import os
+import re
 import threading
 import time
 from urllib.request import Request, urlopen
@@ -19,6 +20,7 @@ logger = logging.getLogger(__name__)
 GITHUB_USERNAME = os.getenv("GITHUB_USERNAME", "Hamed-Ej")
 # How long a fetched pinned list is served before asking GitHub again.
 CACHE_TTL_SECONDS = float(os.getenv("PROJECTS_CACHE_TTL_SECONDS", "600"))
+RETRY_SECONDS = 30
 FETCH_TIMEOUT_SECONDS = float(os.getenv("PROJECTS_FETCH_TIMEOUT_SECONDS", "10"))
 
 # Pinned repositories that have no GitHub description; keeps their cards useful.
@@ -72,7 +74,7 @@ class _PinnedReposParser(HTMLParser):
 
     def __init__(self, username):
         super().__init__(convert_charrefs=True)
-        self.username = username.lower()
+        self.username = username
         self.repos = []
         self._in_list = False
         self._list_depth = 0
@@ -105,9 +107,9 @@ class _PinnedReposParser(HTMLParser):
         elif self._item is not None:
             if tag == "a" and not self._item["url"]:
                 href = attrs.get("href") or ""
-                parts = [p for p in href.split("/") if p]
-                if len(parts) == 2 and parts[0].lower() == self.username:
-                    self._item["url"] = f"https://github.com/{parts[0]}/{parts[1]}"
+                # The profile may pin repositories belonging to an organization.
+                if re.fullmatch(r"/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", href):
+                    self._item["url"] = f"https://github.com{href}"
             elif tag == "span" and "repo" in classes:
                 self._start_capture("name")
             elif tag == "p" and "pinned-item-desc" in classes:
@@ -156,6 +158,8 @@ class _PinnedReposParser(HTMLParser):
             name = item.get("name") or (item["url"].rsplit("/", 1)[-1] if item["url"] else "")
             if name:
                 item["name"] = name
+                if not item["url"]:
+                    item["url"] = f"https://github.com/{self.username}/{name}"
                 self.repos.append(item)
         elif tag == "ol":
             self._list_depth -= 1
@@ -198,18 +202,22 @@ def fetch_pinned_projects(username=None):
     for repo in repos:
         name = repo["name"]
         language = repo.get("language") or ""
-        desc = repo.get("desc") or DEFAULT_DESCRIPTIONS.get(name.lower())
+        url = repo["url"]
+        owner = url.split("/")[-2]
+        desc = repo.get("desc")
+        if not desc and owner.lower() == username.lower():
+            desc = DEFAULT_DESCRIPTIONS.get(name.lower())
         if not desc:
             desc = (
                 f"{language} project on GitHub."
                 if language
-                else f"Project by {username} on GitHub."
+                else f"Project by {owner} on GitHub."
             )
         projects.append(
             {
                 "name": name,
                 "desc": desc,
-                "url": repo.get("url") or f"https://github.com/{username}/{name}",
+                "url": url,
             }
         )
     if not projects:
@@ -218,7 +226,8 @@ def fetch_pinned_projects(username=None):
 
 
 _cache_lock = threading.Lock()
-_cache = {"username": None, "projects": None, "fetched_at": 0.0}
+_cache = {"username": None, "projects": None, "fetched_at": 0.0, "retry_at": 0.0}
+_refreshing = set()
 
 
 def get_pinned_projects(username=None, force=False):
@@ -230,20 +239,24 @@ def get_pinned_projects(username=None, force=False):
     username = username or GITHUB_USERNAME
     now = time.monotonic()
     with _cache_lock:
-        fresh = (
-            _cache["projects"] is not None
-            and _cache["username"] == username
-            and not force
-            and now - _cache["fetched_at"] < CACHE_TTL_SECONDS
-        )
-        if fresh:
-            return _cache["projects"]
-        try:
-            projects = fetch_pinned_projects(username)
-        except Exception as exc:
-            logger.warning("could not fetch pinned repositories: %s", exc)
-            if _cache["projects"] is not None and _cache["username"] == username:
-                return _cache["projects"]
-            return FALLBACK_PROJECTS
-        _cache.update(username=username, projects=projects, fetched_at=now)
+        same_user = _cache["username"] == username
+        cached = _cache["projects"] if same_user else None
+        fresh = cached is not None and now - _cache["fetched_at"] < CACHE_TTL_SECONDS
+        backing_off = same_user and now < _cache["retry_at"]
+        if username in _refreshing or (not force and (fresh or backing_off)):
+            return cached or FALLBACK_PROJECTS
+        _refreshing.add(username)
+
+    try:
+        projects = fetch_pinned_projects(username)
+        with _cache_lock:
+            _cache.update(username=username, projects=projects, fetched_at=time.monotonic(), retry_at=0.0)
         return projects
+    except Exception as exc:
+        logger.warning("could not fetch pinned repositories: %s", exc)
+        with _cache_lock:
+            _cache.update(username=username, projects=cached, retry_at=time.monotonic() + RETRY_SECONDS)
+        return cached or FALLBACK_PROJECTS
+    finally:
+        with _cache_lock:
+            _refreshing.discard(username)

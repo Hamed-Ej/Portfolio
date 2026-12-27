@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useDirection } from "@base-ui/react/direction-provider";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "@/lib/utils";
 
@@ -19,8 +20,10 @@ function DropdownMenuContent({
   side?: "top" | "bottom" | "left" | "right";
   sideOffset?: number;
 }) {
+  const dir = useDirection();
+
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal dir={dir}>
       <MenuPrimitive.Positioner
         side={side}
         align={align}

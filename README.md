@@ -124,7 +124,8 @@ npm run dev
 | <http://localhost:3000> | the site |
 | <http://localhost:3000/blog> | blog index |
 | <http://localhost:3000/admin/login> | admin login (uses `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env`) |
-| <http://localhost:5000/healthz> | API health, bypassing Next |
+| <http://localhost:5000/healthz> | Flask liveness |
+| <http://localhost:5000/readyz> | Flask readiness, including a database read |
 
 `npm run dev` creates `AGENTS.md` / `CLAUDE.md` and may touch `.next/`; both are expected. If the
 API is not running, pages still render — `src/lib/*.ts` falls back to empty post lists and a static
@@ -152,8 +153,8 @@ Copy `.env.example` → `.env`. The backend reads `.env` from the current workin
 | `ADMIN_PASSWORD` | empty | backend | hashed in memory at startup; the hash is no longer written to the log |
 | `ADMIN_PASSWORD_HASH` | empty | backend | argon2 hash; wins over `ADMIN_PASSWORD`. **Admin login stays disabled if both are empty** |
 | `COOKIE_SECURE` | `1` | backend | `Secure` cookie flag. Set `0` only for plain `http://localhost` |
-| `DATABASE_URL` | `sqlite:///backend/instance/blog.db` | backend | absolute or relative; `postgres://` is normalised |
-| `UPLOAD_FOLDER` | `backend/instance/uploads` | backend | resolved to an absolute path at startup; must be writable |
+| `DATABASE_URL` | `sqlite:///instance/blog.db` | backend | relative SQLite paths start at `backend/` |
+| `UPLOAD_FOLDER` | `instance/uploads` | backend | relative to `backend/` and must be writable |
 | `CORS_ORIGINS` | `https://ejbari.me,https://www.ejbari.me,http://localhost:3000` | backend | comma-separated, credentials allowed |
 | `MAX_UPLOAD_MB` | `10` | backend | request body cap |
 | `LOGIN_WINDOW_MINUTES` | `15` | backend | failed-login window |
@@ -213,36 +214,23 @@ served by gunicorn on `127.0.0.1:5000`.
 npm run deploy
 ```
 
-It refuses to run unless you are on `main` with a clean tree and nothing unpushed, then:
+Start with a clean checkout of `main` or specify the checked-out branch with `-Branch`.
+The command records the full commit ID, runs lint, typecheck and build, then pushes that commit
+if needed. Pushing `main` also triggers CI. A VM lock serializes local and CI deployments.
 
-1. gates locally — `npm run lint`, `npx tsc --noEmit`, `npm run build`;
-2. pushes `main`;
-3. copies `setup.sh`/`run.sh` to the VM and runs the deploy there: `git reset --hard origin/main`,
-   `rm -rf .next`, `npm ci`, `next build`, copy in the standalone assets, reinstall + restart both
-   systemd units;
-4. verifies — the VM's commit must equal your local `HEAD`, `https://ejbari.me/`, `/api/status` and
-   `/blog` must return 200, and every client chunk those pages reference must be served as real
-   JavaScript (a page can answer 200 while a chunk it points at is missing).
+The VM builds a separate release and checks the remote branch tip before building and again
+before activation. A failed restart or VM readiness check restores the previous release and
+service definitions. The subsequent public checks verify the live commit, pages and JavaScript
+chunks. A failure at that stage requires manual investigation.
 
-Typical run: ~90 s (build on the VM is most of it); `npm run deploy -- -SkipChecks` is ~55 s when CI
-already validated the commit. Other switches: `-AllowDirty`, `-NoPush`, `-Vm <slug>`, `-Url <url>`.
-
-**Manual deploy**, if you would rather drive it yourself:
-
-```powershell
-git push origin main
-freestyle vm scp ./deploy/freestyle/setup.sh portfolio:/root/setup.sh
-freestyle vm exec portfolio --linux-user root -- bash /root/setup.sh
-```
-
-Run those two `scp`/`exec` lines from the repo root with **relative** paths: the CLI reads `C:\...`
-as a VM path because of the colon.
+See the [deployment runbook](deploy/freestyle/README.md#redeploy-a-new-commit) for flags
+and manual provisioning with a full commit ID.
 
 ### Where things live on the VM
 
 | Path | Contents |
 | --- | --- |
-| `/srv/portfolio` | git checkout of `main`; disposable, reset on every deploy |
+| `/srv/portfolio` | symlink to the active build in `/srv/portfolio.releases/` |
 | `/srv/portfolio/.env` | secrets, mode 600, never in git |
 | `/srv/data/blog.db` | SQLite database — survives deploys |
 | `/srv/data/uploads/` | uploaded images — survive deploys |
@@ -271,7 +259,8 @@ and on demand:
   with `nosniff`, draft detail is `404` for anonymous callers, and the 11th bad login is `429`
   (even with a spoofed `X-Forwarded-For`).
 
-CI does not deploy; deploys are local by design (`npm run deploy`), so no deploy key sits in GitHub.
+After both jobs pass, pushes and manual runs on `main` deploy through the production environment.
+Pull request runs stop after validation.
 
 ## Security model
 

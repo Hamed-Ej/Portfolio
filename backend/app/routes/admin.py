@@ -321,7 +321,7 @@ def dashboard():
                 uploads_count += 1
                 uploads_bytes += f.stat().st_size
     except OSError:
-        pass
+        uploads_count = uploads_bytes = None
 
     try:
         load_average = [round(v, 2) for v in os.getloadavg()]
@@ -727,7 +727,8 @@ def list_uploads():
     try:
         entries = [f for f in upload_dir.iterdir() if f.is_file() and not f.name.startswith(".")]
     except OSError:
-        entries = []
+        current_app.logger.exception("Cannot list uploads")
+        return jsonify({"error": "Upload library unavailable"}), 503
     for f in entries:
         try:
             st = f.stat()
@@ -753,11 +754,11 @@ def list_uploads():
 @admin_bp.route("/uploads/<filename>", methods=["DELETE"])
 @require_admin
 def delete_upload(filename):
-    if not filename or "/" in filename or "\\" in filename or ".." in filename:
+    if not filename or filename in (".", "..") or "/" in filename or "\\" in filename:
         return jsonify({"error": "invalid filename"}), 400
     upload_dir = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
-    target = (upload_dir / filename).resolve()
-    if target.parent != upload_dir or not target.is_file():
+    target = upload_dir / filename
+    if target.is_symlink() or target.resolve().parent != upload_dir or not target.is_file():
         return jsonify({"error": "not found"}), 404
     try:
         target.unlink()

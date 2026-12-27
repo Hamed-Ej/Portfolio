@@ -35,7 +35,7 @@ services:
       - FLASK_DEBUG=0
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5000/healthz', timeout=2).getcode()==200 else 1)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/readyz', timeout=2)"]
       interval: 30s
       timeout: 5s
       retries: 3

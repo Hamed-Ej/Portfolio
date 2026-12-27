@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
+import { insertUploadedImage } from './draft';
 import {
   Bold,
   Code,
@@ -14,24 +15,25 @@ import {
   List,
   Quote,
 } from 'lucide-react';
-import { Notice, getCsrf } from './ui';
 
 type EditorMode = 'write' | 'split' | 'preview';
 
 export function MarkdownEditor({
   value,
   onChange,
+  uploading,
+  uploadImage,
   placeholder = 'Write markdown...',
   dir = 'ltr',
 }: {
   value: string;
-  onChange: (v: string) => void;
+  onChange: Dispatch<SetStateAction<string>>;
+  uploading: 'cover' | 'inline' | null;
+  uploadImage: (file: File) => Promise<string | undefined>;
   placeholder?: string;
   dir?: 'ltr' | 'rtl';
 }) {
   const [mode, setMode] = useState<EditorMode>('write');
-  const [uploading, setUploading] = useState(false);
-  const [uploadErr, setUploadErr] = useState('');
   const taRef = useRef<HTMLTextAreaElement>(null);
 
   const words = value.trim() ? value.trim().split(/\s+/).length : 0;
@@ -74,35 +76,14 @@ export function MarkdownEditor({
   }
 
   async function insertImage(file: File) {
-    setUploading(true);
-    setUploadErr('');
-    try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'X-CSRF-Token': getCsrf() },
-        body: fd,
-      });
-      if (res.status === 401) throw new Error('Session expired. Please sign in again.');
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Upload failed.');
-      const alt = file.name.replace(/\.[^.]+$/, '').replace(/[\[\]]/g, '') || 'image';
-      const snippet = `![${alt}](${data.url})`;
-      const el = taRef.current;
-      if (el && mode !== 'preview') {
-        const start = el.selectionStart ?? value.length;
-        const end = el.selectionEnd ?? value.length;
-        onChange(value.slice(0, start) + snippet + value.slice(end));
-      } else {
-        onChange(value ? `${value}\n\n${snippet}` : snippet);
-      }
-    } catch (e) {
-      setUploadErr(e instanceof Error ? e.message : 'Image upload failed.');
-    } finally {
-      setUploading(false);
-    }
+    const start = taRef.current?.selectionStart ?? value.length;
+    const end = taRef.current?.selectionEnd ?? value.length;
+    const url = await uploadImage(file);
+    if (!url) return;
+    const alt = file.name.replace(/\.[^.]+$/, '').replace(/[\[\]]/g, '') || 'image';
+    const snippet = `![${alt}](${url})`;
+    const caret = taRef.current?.selectionEnd;
+    onChange((current) => insertUploadedImage(current, { value, start, end }, caret, snippet));
   }
 
   const toolBtn =
@@ -208,16 +189,17 @@ export function MarkdownEditor({
               <LinkIcon size={15} />
             </button>
             <label
-              className={`${toolBtn} w-auto px-2 gap-1 text-xs font-medium ml-1 border border-[var(--admin-border)] bg-background`}
+              className={`${toolBtn} w-auto px-2 gap-1 text-xs font-medium ml-1 border border-[var(--admin-border)] bg-background focus-within:outline-2 focus-within:outline-offset-2`}
               title="Upload and insert image"
             >
               <ImagePlus size={14} aria-hidden="true" />
-              <span>{uploading ? 'Uploading...' : 'Image'}</span>
+              <span>{uploading === 'inline' ? 'Uploading...' : 'Image'}</span>
               <input
                 type="file"
                 accept="image/*"
-                className="hidden"
-                disabled={uploading}
+                className="sr-only"
+                aria-label="Upload and insert image"
+                disabled={!!uploading}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) insertImage(f);
@@ -228,14 +210,6 @@ export function MarkdownEditor({
           </div>
         ) : null}
       </div>
-
-      {uploadErr ? (
-        <div className="p-2.5 border-b border-[var(--admin-border)]">
-          <Notice tone="danger" onDismiss={() => setUploadErr('')}>
-            {uploadErr}
-          </Notice>
-        </div>
-      ) : null}
 
       {/* Writing / Preview surface */}
       <div className={mode === 'split' ? 'grid xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-[var(--admin-border)]' : ''}>

@@ -1,13 +1,17 @@
-import type { Metadata } from "next";
+import type { ResolvingMetadata } from "next";
 import { ProjectIndex } from "./ProjectIndex";
 import GitHubTracker from "@/components/GitHubTracker";
 import { FeaturedProject } from "@/components/FeaturedProject";
 import { getProjects } from "@/lib/projects";
+import { pageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
-  title: "Projects",
-  description: "Explore Hamed Ejbari’s open-source apps, scripts, and developer tools.",
-};
+export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
+  return pageMetadata(parent, {
+    path: "/projects",
+    title: "Projects",
+    description: "Explore Hamed Ejbari’s open-source apps, scripts, and developer tools.",
+  });
+}
 
 export default async function Projects() {
   const projects = await getProjects();

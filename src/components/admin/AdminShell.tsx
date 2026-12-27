@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { getCsrf } from './ui';
+import { getCsrf, Notice } from './ui';
+import { DashboardContext, useDashboardSnapshot } from './useDashboard';
 
 interface NavCounts {
   drafts: number;
@@ -55,66 +56,39 @@ function isActive(pathname: string, href: string): boolean {
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState('admin');
-  const [counts, setCounts] = useState<NavCounts>({ drafts: 0, alerts: 0 });
+  const snapshot = useDashboardSnapshot();
+  const { data, failed, poll } = snapshot;
+  const user = data?.user ?? 'admin';
+  const counts: NavCounts | null = data && !failed ? {
+    drafts: data.site.posts_draft,
+    alerts: data.health.issues.filter(({ level }) => level === 'warning' || level === 'critical').length,
+  } : null;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutState, setLogoutState] = useState<'idle' | 'pending' | 'failed'>('idle');
 
   useEffect(() => {
     setMobileOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/me', { credentials: 'include' })
-      .then((r) => {
-        if (r.status === 401) {
-          router.push('/admin/login');
-          return null;
-        }
-        return r.ok ? r.json() : null;
-      })
-      .then((d) => {
-        if (!cancelled && d?.user) setUser(d.user);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/dashboard', { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        const drafts = Number(d.site?.posts_draft ?? 0);
-        const alerts = Array.isArray(d.health?.issues)
-          ? d.health.issues.filter(
-              (i: { level?: string }) => i.level === 'warning' || i.level === 'critical',
-            ).length
-          : 0;
-        setCounts({ drafts, alerts });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [pathname]);
+    poll();
+  }, [pathname, poll]);
 
   async function logout() {
+    setLogoutState('pending');
     try {
-      await fetch('/api/admin/logout', {
+      const response = await fetch('/api/admin/logout', {
         method: 'POST',
         credentials: 'include',
         headers: { 'X-CSRF-Token': getCsrf() },
       });
+      if (!response.ok || (await response.json()).ok !== true) throw new Error('Sign out failed');
+      router.replace('/admin/login');
     } catch {
-      // still route to login on network error
-    } finally {
-      router.push('/admin/login');
+      setLogoutState('failed');
     }
   }
+
+  const logoutError = logoutState === 'failed' ? (
+    <Notice tone="danger">Could not confirm sign out. Please try again.</Notice>
+  ) : null;
 
   function renderLink(item: {
     label: string;
@@ -124,7 +98,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }) {
     const active = isActive(pathname, item.href);
     const Icon = item.icon;
-    const count = item.countKey ? counts[item.countKey] : 0;
+    const count = counts && item.countKey ? counts[item.countKey] : 0;
     return (
       <Link
         key={item.href}
@@ -213,13 +187,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
             <ThemeToggle />
           </div>
+          {logoutError}
           <button
             type="button"
             onClick={logout}
+            disabled={logoutState === 'pending'}
             className="w-full flex items-center justify-center gap-2 rounded-[7px] border border-[var(--admin-border)] bg-background px-3 py-2 text-sm font-medium text-[var(--admin-muted)] transition-colors duration-150 hover:border-[var(--admin-border-strong)] hover:text-foreground cursor-pointer"
           >
             <LogOut size={15} aria-hidden="true" />
-            Sign out
+            {logoutState === 'pending' ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
       </aside>
@@ -273,12 +249,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={logout}
+                disabled={logoutState === 'pending'}
                 className="ml-auto inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--admin-border)] bg-background px-3 py-1.5 text-sm font-medium text-foreground cursor-pointer"
               >
                 <LogOut size={14} aria-hidden="true" />
-                Sign out
+                {logoutState === 'pending' ? 'Signing out…' : 'Sign out'}
               </button>
             </div>
+            {logoutError}
           </nav>
         ) : null}
 
@@ -307,7 +285,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          {children}
+          <DashboardContext.Provider value={snapshot}>{children}</DashboardContext.Provider>
         </div>
       </div>
     </div>

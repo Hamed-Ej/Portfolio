@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { calcMemory } from './ui';
 import type { Post } from '@/lib/blog';
@@ -58,8 +58,8 @@ export interface DashboardData {
     posts_by_lang: { en: number; fa: number };
     posts_with_cover: number;
     content_chars: number;
-    uploads_count: number;
-    uploads_bytes: number;
+    uploads_count: number | null;
+    uploads_bytes: number | null;
     latest_published_at: string | null;
     posts_by_month: { month: string; count: number }[];
     recent_posts: Post[];
@@ -88,6 +88,7 @@ function busyPct(
   let idle = 0;
   for (const k of Object.keys(curr)) {
     const d = (curr[k] ?? 0) - (prev[k] ?? 0);
+    if (d < 0) return null;
     total += d;
     if (k === 'idle' || k === 'iowait') idle += d;
   }
@@ -95,100 +96,146 @@ function busyPct(
   return Math.min(100, Math.max(0, Math.round((1 - idle / total) * 100)));
 }
 
-/**
- * Dashboard stats, polled every `pollMs` (paused while the tab is hidden).
- * Derives live per-core CPU % and network rates from consecutive samples,
- * plus rolling history buffers for charts.
- */
-export function useLiveDashboard(pollMs = 5000) {
+// Manual refresh supersedes a pending request. Timer ticks wait for it instead.
+function useSnapshot<T>(url: string | null) {
   const router = useRouter();
-  const [dash, setDash] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [dashErr, setDashErr] = useState('');
+  const active = useRef<AbortController | null>(null);
+  const [result, setResult] = useState<{ url: string; data: T | null; failed: boolean } | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!url) return;
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    const { signal } = controller;
+    try {
+      const response = await fetch(url, { signal, cache: 'no-store' });
+      if (signal.aborted) return;
+      if (response.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
+      if (!response.ok) throw new Error(response.statusText);
+      const data = await response.json() as T;
+      if (!signal.aborted) setResult({ url, data, failed: false });
+    } catch {
+      if (!signal.aborted) {
+        setResult((prev) => ({ url, data: prev?.url === url ? prev.data : null, failed: true }));
+      }
+    } finally {
+      if (active.current === controller) active.current = null;
+    }
+  }, [router, url]);
+
+  useEffect(() => {
+    setResult(null);
+    void refresh();
+    return () => active.current?.abort();
+  }, [refresh]);
+
+  const poll = useCallback(() => {
+    if (!document.hidden && !active.current) void refresh();
+  }, [refresh]);
+
+  // Effects run after rendering. Never show the previous range under a new label.
+  const current = result?.url === url ? result : null;
+  return { data: current?.data ?? null, failed: !!current?.failed, loading: !!url && !current, refresh, poll };
+}
+
+function usePolling(poll: () => void, interval: number) {
+  useEffect(() => {
+    if (!interval) return;
+    const timer = setInterval(poll, interval);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
+    };
+  }, [interval, poll]);
+}
+
+export function invalidateDashboard() {
+  window.dispatchEvent(new Event('admin:dashboard-changed'));
+}
+
+// The shell owns the snapshot. Only pages displaying live data start a timer.
+export function useDashboardSnapshot() {
+  const snapshot = useSnapshot<DashboardData>('/api/admin/dashboard');
+  const { refresh } = snapshot;
+  useEffect(() => {
+    window.addEventListener('admin:dashboard-changed', refresh);
+    return () => window.removeEventListener('admin:dashboard-changed', refresh);
+  }, [refresh]);
+  return snapshot;
+}
+
+export const DashboardContext = createContext<ReturnType<typeof useDashboardSnapshot> | null>(null);
+
+export function useLiveDashboard(pollMs = 5000) {
+  const snapshot = useContext(DashboardContext);
+  if (!snapshot) throw new Error('Dashboard requires AdminShell');
+  const { data: dash, loading, failed, refresh, poll } = snapshot;
+  usePolling(poll, pollMs);
+
   const [hist, setHist] = useState<number[]>([]);
   const [cpuHist, setCpuHist] = useState<number[]>([]);
   const [memHist, setMemHist] = useState<number[]>([]);
   const [rxHist, setRxHist] = useState<number[]>([]);
   const [txHist, setTxHist] = useState<number[]>([]);
-  const [cpuPerCore, setCpuPerCore] = useState<number[] | null>(null);
+  const [cpuPerCore, setCpuPerCore] = useState<(number | null)[] | null>(null);
   const [cpuOverall, setCpuOverall] = useState<number | null>(null);
   const [netRates, setNetRates] = useState<{ rx: number; tx: number } | null>(null);
-  const prev = useRef<{
-    cpu: Record<string, Record<string, number>>;
-    net: { rx_bytes: number; tx_bytes: number } | null;
-    t: number;
-  } | null>(null);
-  const [refreshTick, setRefreshTick] = useState(0);
+  const prev = useRef<DashboardData | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function refresh(first = false) {
-      try {
-        const res = await fetch('/api/admin/dashboard', { credentials: 'include' });
-        if (res.status === 401) {
-          router.push('/admin/login');
-          return;
-        }
-        if (!res.ok) {
-          if (first) setDashErr('Server and site info are unavailable.');
-          return;
-        }
-        const d = (await res.json()) as DashboardData;
-        if (cancelled) return;
-        setDashErr('');
-        setDash(d);
-        const load1 = d.server.load_average?.[0] ?? null;
-        if (load1 !== null) setHist((h) => [...h.slice(-39), load1]);
-        const { usedPct: mPct } = calcMemory(d.server.memory);
-        if (mPct !== null) setMemHist((h) => [...h.slice(-39), Math.round(mPct * 10) / 10]);
-
-        const p = prev.current;
-        const nowMs = Date.parse(d.generated_at);
-        if (p && d.server.cpu_times && Object.keys(d.server.cpu_times).length > 0) {
-          const cores = Object.keys(d.server.cpu_times)
-            .filter((k) => /^cpu\d+$/.test(k))
-            .sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)));
-          setCpuPerCore(cores.map((k) => busyPct(p.cpu[k] ?? {}, d.server.cpu_times[k]) ?? 0));
-          if (p.cpu.cpu && d.server.cpu_times.cpu) {
-            const overall = busyPct(p.cpu.cpu, d.server.cpu_times.cpu);
-            setCpuOverall(overall);
-            if (overall !== null) setCpuHist((h) => [...h.slice(-39), overall]);
-          }
-        }
-        if (p && p.net && d.server.network) {
-          const dt = (nowMs - p.t) / 1000;
-          if (dt > 0) {
-            const rx = Math.max(0, (d.server.network.rx_bytes - p.net.rx_bytes) / dt);
-            const tx = Math.max(0, (d.server.network.tx_bytes - p.net.tx_bytes) / dt);
-            setNetRates({ rx, tx });
-            setRxHist((h) => [...h.slice(-39), rx]);
-            setTxHist((h) => [...h.slice(-39), tx]);
-          }
-        }
-        prev.current = { cpu: d.server.cpu_times ?? {}, net: d.server.network, t: nowMs };
-      } catch {
-        if (first && !cancelled) setDashErr('Could not reach the backend API.');
-      } finally {
-        if (first && !cancelled) setLoading(false);
-      }
+    const last = prev.current;
+    prev.current = failed ? null : dash;
+    if (!dash || failed) {
+      setCpuOverall(null);
+      setCpuPerCore(null);
+      setNetRates(null);
+      return;
     }
+    const server = dash.server;
+    const load = server.load_average?.[0];
+    setHist((h) => load == null ? [] : [...h.slice(-39), load]);
+    const { usedPct } = calcMemory(server.memory);
+    setMemHist((h) => usedPct === null ? [] : [...h.slice(-39), Math.round(usedPct * 10) / 10]);
 
-    refresh(true);
-    const id = setInterval(() => {
-      if (!document.hidden) refresh();
-    }, pollMs);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pollMs, refreshTick]);
+    const dt = last ? (Date.parse(dash.generated_at) - Date.parse(last.generated_at)) / 1000 : 0;
+    const before = last?.server.cpu_times;
+    const cpu = server.cpu_times;
+    const usage = (key: string) =>
+      dt > 0 && before?.[key] && cpu?.[key] ? busyPct(before[key], cpu[key]) : null;
+    const overall = usage('cpu');
+    const cores = Object.keys(cpu ?? {})
+      .filter((key) => /^cpu\d+$/.test(key))
+      .sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)));
+    setCpuPerCore(cores.length ? cores.map(usage) : null);
+    setCpuOverall(overall);
+    setCpuHist((h) => overall === null ? [] : [...h.slice(-39), overall]);
+
+    const a = last?.server.network;
+    const b = server.network;
+    if (dt > 0 && a && b && b.rx_bytes >= a.rx_bytes && b.tx_bytes >= a.tx_bytes) {
+      const rx = (b.rx_bytes - a.rx_bytes) / dt;
+      const tx = (b.tx_bytes - a.tx_bytes) / dt;
+      setNetRates({ rx, tx });
+      setRxHist((h) => [...h.slice(-39), rx]);
+      setTxHist((h) => [...h.slice(-39), tx]);
+    } else {
+      setNetRates(null);
+      setRxHist([]);
+      setTxHist([]);
+    }
+  }, [dash, failed]);
 
   return {
     dash,
     loading,
-    dashErr,
+    dashErr: failed
+      ? dash ? 'Refresh failed. Showing the last available snapshot.' : 'Server and site info are unavailable.'
+      : '',
     hist,
     cpuHist,
     memHist,
@@ -197,41 +244,24 @@ export function useLiveDashboard(pollMs = 5000) {
     cpuPerCore,
     cpuOverall,
     netRates,
-    refresh: () => setRefreshTick((t) => t + 1),
+    refresh,
   };
 }
 
 export function useMetricHistory(range: 'live' | '1h' | '24h') {
-  const [samples, setSamples] = useState<MetricSample[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (range === 'live') return;
-    let cancelled = false;
-
-    async function load(first = false) {
-      if (first) setLoading(true);
-      try {
-        const res = await fetch(`/api/admin/metrics?range=${range}`, { credentials: 'include' });
-        if (!res.ok || cancelled) return;
-        const data = await res.json();
-        if (!cancelled && Array.isArray(data.samples)) setSamples(data.samples);
-      } catch {
-        // keep prior samples intact on transient errors
-      } finally {
-        if (first && !cancelled) setLoading(false);
-      }
-    }
-
-    load(true);
-    const id = setInterval(() => {
-      if (!document.hidden) load(false);
-    }, 30000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [range]);
-
-  return { samples, loading };
+  const url = range === 'live' ? null : `/api/admin/metrics?range=${range}`;
+  const { data, loading, failed, refresh, poll } = useSnapshot<{
+    range: string;
+    samples: MetricSample[];
+  }>(url);
+  usePolling(poll, url ? 30000 : 0);
+  const valid = data?.range === range && Array.isArray(data.samples);
+  return {
+    samples: valid ? data.samples : [],
+    loading,
+    error: !url || loading ? '' : !valid
+      ? `Could not load ${range} history.`
+      : failed ? `Could not refresh ${range} history. Showing the previous samples.` : '',
+    refresh,
+  };
 }

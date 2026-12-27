@@ -15,7 +15,10 @@
   Deploy HEAD even though the working tree has uncommitted changes.
 
 .PARAMETER NoPush
-  Do not push; deploy whatever is already on origin/main.
+  Require the selected commit to already be the remote branch tip.
+
+.PARAMETER Branch
+  Deploy the current commit from this branch. Default: main.
 
 .PARAMETER Vm
   Freestyle VM slug. Default: portfolio.
@@ -65,8 +68,10 @@ if (-not (Get-Command freestyle -ErrorAction SilentlyContinue)) {
   Die 'the freestyle CLI is missing. Install it with: npm install -g freestyle@0.2.26; freestyle login'
 }
 
-$currentBranch = (& git rev-parse --abbrev-ref HEAD).Trim()
-if ($currentBranch -ne $Branch) { Die "on branch '$currentBranch', expected '$Branch'. Switch branches or pass -Branch." }
+$currentBranch = (& git symbolic-ref --quiet --short HEAD)
+if ($currentBranch -cne $Branch) { Die "on branch '$currentBranch', expected '$Branch'. Switch branches or pass -Branch." }
+$sha = (& git rev-parse --verify HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[a-f0-9]{40}$') { Die 'cannot resolve deployment commit' }
 
 $dirty = @(& git status --porcelain)
 if ($dirty.Count -gt 0) {
@@ -93,11 +98,14 @@ if ($SkipChecks) {
 # --- push --------------------------------------------------------------------
 
 Step "Sync origin/$Branch"
-& git fetch --quiet origin $Branch
+if ((& git rev-parse HEAD) -cne $sha) { Die 'HEAD changed during checks. Retry the deployment.' }
+& git diff --quiet $sha -- deploy/freestyle/setup.sh
+if ($LASTEXITCODE -ne 0) { Die 'The VM setup script must match the commit being deployed.' }
+& git fetch --quiet origin "refs/heads/$Branch"
 if ($LASTEXITCODE -ne 0) { Die "cannot fetch origin/$Branch" }
 
-$ahead = [int]((& git rev-list --count "origin/$Branch..HEAD") -join '').Trim()
-$behind = [int]((& git rev-list --count "HEAD..origin/$Branch") -join '').Trim()
+$ahead = [int]((& git rev-list --count "FETCH_HEAD..$sha") -join '').Trim()
+$behind = [int]((& git rev-list --count "$sha..FETCH_HEAD") -join '').Trim()
 
 if ($behind -gt 0) {
   Die "origin/$Branch has $behind commit(s) you do not have. Pull/rebase first - the VM builds from origin/$Branch."
@@ -105,33 +113,31 @@ if ($behind -gt 0) {
 
 if ($ahead -gt 0) {
   if ($NoPush) { Die "$ahead local commit(s) are not pushed and -NoPush was set." }
-  Invoke-Native 'git' @('push', 'origin', $Branch)
+  Invoke-Native 'git' @('push', 'origin', "${sha}:refs/heads/$Branch")
   Ok "pushed $ahead commit(s)"
 } else {
   Ok 'already up to date'
 }
 
-$sha = (& git rev-parse --short HEAD).Trim()
-
 # --- deploy ------------------------------------------------------------------
 
 Step "Deploy $sha to $Vm"
 
-# Transport helpers: the CLI reads `C:\...` as a VM path (colon) and treats
-# dash-prefixed words after `--` as its own options, hence the relative path
-# and the run.sh wrapper below.
-& freestyle vm scp ./deploy/freestyle/setup.sh "${Vm}:/root/setup.sh"
-if ($LASTEXITCODE -ne 0) { Die 'copying setup.sh to the VM failed' }
-& freestyle vm scp ./deploy/freestyle/run.sh "${Vm}:/root/run.sh"
-if ($LASTEXITCODE -ne 0) { Die 'copying run.sh to the VM failed' }
-
-& freestyle vm exec $Vm --linux-user root --timeout-ms 1800000 -- bash /root/setup.sh
-if ($LASTEXITCODE -ne 0) { Die 'server-side script failed; inspect with: freestyle vm exec portfolio --linux-user root -- bash /root/run.sh ''journalctl -u portfolio-frontend -n 100'' ' }
+# Transfers happen before the VM lock. Give each invocation its own script.
+$remoteSetup = "/root/portfolio-setup-$([guid]::NewGuid().ToString('N')).sh"
+try {
+  & freestyle vm scp ./deploy/freestyle/setup.sh "${Vm}:$remoteSetup"
+  if ($LASTEXITCODE -ne 0) { Die 'copying setup.sh to the VM failed' }
+  & freestyle vm exec $Vm --linux-user root --timeout-ms 1800000 -- bash $remoteSetup $sha $Branch
+  if ($LASTEXITCODE -ne 0) { Die 'VM deployment failed. Inspect the deployment log and systemd services.' }
+} finally {
+  & freestyle vm exec $Vm --linux-user root -- rm $remoteSetup
+}
 
 # --- verify ------------------------------------------------------------------
 
 Step 'Verify the live site'
-$live = (& freestyle vm exec $Vm --linux-user root -- bash /root/run.sh 'git -C /srv/portfolio rev-parse --short HEAD' 2>$null | Select-Object -Last 1).Trim()
+$live = (& freestyle vm exec $Vm --linux-user root -- bash /root/run.sh 'git -C /srv/portfolio rev-parse HEAD' 2>$null | Select-Object -Last 1).Trim()
 if ($live -ne $sha) { Die "VM is running '$live' but local HEAD is '$sha'" }
 Ok "VM running $live"
 

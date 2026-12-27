@@ -1,11 +1,15 @@
-import type { Metadata } from "next";
+import type { ResolvingMetadata } from "next";
 import Link from "next/link";
 import ZahedanMap from "@/components/ZahedanMap";
+import { pageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "Meet Hamed Ejbari, a developer and health teacher in Zahedan, Iran.",
-};
+export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
+  return pageMetadata(parent, {
+    path: "/about",
+    title: "About",
+    description: "Meet Hamed Ejbari, a developer and health teacher in Zahedan, Iran.",
+  });
+}
 
 const skills = [
   { name: "Linux", detail: "I run my own servers and host my projects on Linux." },

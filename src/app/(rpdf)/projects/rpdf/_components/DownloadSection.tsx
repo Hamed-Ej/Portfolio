@@ -194,6 +194,7 @@ export function DownloadSection({ copy, locale }: { copy: RpdfCopy; locale: Loca
                         label={download.installerCopyLabel}
                         copyLabel={download.copy}
                         copiedLabel={download.copied}
+                        failedLabel={download.copyFailed}
                         copyTooltip={download.copyToClipboard}
                         copiedTooltip={download.copiedToClipboard}
                       />
@@ -212,6 +213,7 @@ export function DownloadSection({ copy, locale }: { copy: RpdfCopy; locale: Loca
                         label={download.standaloneCopyLabel}
                         copyLabel={download.copy}
                         copiedLabel={download.copied}
+                        failedLabel={download.copyFailed}
                         copyTooltip={download.copyToClipboard}
                         copiedTooltip={download.copiedToClipboard}
                       />
@@ -229,6 +231,7 @@ export function DownloadSection({ copy, locale }: { copy: RpdfCopy; locale: Loca
                       label={download.commandCopyLabel}
                       copyLabel={download.copy}
                       copiedLabel={download.copied}
+                      failedLabel={download.copyFailed}
                       copyTooltip={download.copyToClipboard}
                       copiedTooltip={download.copiedToClipboard}
                     />

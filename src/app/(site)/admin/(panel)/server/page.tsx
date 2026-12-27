@@ -42,7 +42,12 @@ export default function AdminServer() {
     netRates,
     refresh,
   } = useLiveDashboard();
-  const { samples: histSamples, loading: histLoading } = useMetricHistory(range);
+  const {
+    samples: histSamples,
+    loading: histLoading,
+    error: histError,
+    refresh: refreshHistory,
+  } = useMetricHistory(range);
   const server = dash?.server;
   const mem = server?.memory;
   const cpuCount = server?.cpu_count ?? null;
@@ -52,7 +57,7 @@ export default function AdminServer() {
   const loadSeries = range === 'live' ? hist : histSamples.map((s) => s.load_1m);
   const rxSeries = range === 'live' ? rxHist : histSamples.map((s) => s.rx_bps);
   const txSeries = range === 'live' ? txHist : histSamples.map((s) => s.tx_bps);
-  const rangeLabel = range === 'live' ? 'Live (5s)' : range === '1h' ? 'Last 1h' : 'Last 24h';
+  const rangeLabel = range === 'live' ? (dashErr ? 'Stale' : 'Live (5s)') : `Last ${range}`;
 
   const { total: memTotal, used: memUsed, usedPct: memPct } = calcMemory(mem);
   const memAvailPct =
@@ -128,8 +133,15 @@ export default function AdminServer() {
                 </button>
               ))}
             </div>
-            {dash ? <StatusBadge status={dash.health.status} /> : null}
-            <button type="button" onClick={refresh} className={btnSecondary}>
+            {dash && !dashErr ? <StatusBadge status={dash.health.status} /> : null}
+            <button
+              type="button"
+              onClick={() => {
+                void refresh();
+                void refreshHistory();
+              }}
+              className={btnSecondary}
+            >
               <RefreshCw size={15} aria-hidden="true" />
               Refresh
             </button>
@@ -137,9 +149,14 @@ export default function AdminServer() {
         }
       />
 
-      {dashErr && !dash ? (
+      {dashErr ? (
         <div className="mb-5">
           <Notice tone="warn">{dashErr}</Notice>
+        </div>
+      ) : null}
+      {histError ? (
+        <div className="mb-5">
+          <Notice tone="warn">{histError}</Notice>
         </div>
       ) : null}
       {loading && !dash ? (
@@ -566,7 +583,7 @@ export default function AdminServer() {
             <Panel
               title="Health checks"
               id="health-info"
-              action={<StatusBadge status={dash.health.status} />}
+              action={dashErr ? 'Stale' : <StatusBadge status={dash.health.status} />}
             >
               {dash.health.issues.length === 0 ? (
                 <>

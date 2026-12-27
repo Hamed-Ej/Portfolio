@@ -95,6 +95,13 @@ class ProjectsTestCase(unittest.TestCase):
         for item in result:
             self.assertTrue(item["url"].startswith("https://github.com/Hamed-Ej/"))
 
+    def test_organization_pin_preserves_owner_and_avoids_personal_description(self):
+        html = PINNED_HTML.replace("/Hamed-Ej/Portfolio", "/Other-Org/Portfolio")
+        with mock.patch.object(projects, "_fetch_html", return_value=html):
+            pin = projects.fetch_pinned_projects("Hamed-Ej")[0]
+        self.assertEqual(pin["url"], "https://github.com/Other-Org/Portfolio")
+        self.assertEqual(pin["desc"], "TypeScript project on GitHub.")
+
     def test_get_pinned_projects_caches_and_refreshes_after_ttl(self):
         calls = []
 
@@ -116,17 +123,30 @@ class ProjectsTestCase(unittest.TestCase):
     def test_get_pinned_projects_serves_stale_cache_when_github_fails(self):
         with mock.patch.object(projects, "_fetch_html", return_value=PINNED_HTML):
             fresh = projects.get_pinned_projects("Hamed-Ej")
+        with projects._cache_lock:
+            projects._cache["fetched_at"] = time.monotonic() - 601
         with mock.patch.object(
             projects, "_fetch_html", side_effect=OSError("network down")
-        ):
-            stale = projects.get_pinned_projects("Hamed-Ej", force=True)
+        ) as fetch:
+            stale = projects.get_pinned_projects("Hamed-Ej")
+            self.assertEqual(projects.get_pinned_projects("Hamed-Ej"), fresh)
+            fetch.assert_called_once()
+            self.assertEqual(projects.get_pinned_projects("Hamed-Ej", force=True), fresh)
+            self.assertEqual(fetch.call_count, 2)
         self.assertEqual(stale, fresh)
 
     def test_get_pinned_projects_falls_back_when_no_cache_and_github_fails(self):
         with mock.patch.object(
             projects, "_fetch_html", side_effect=OSError("network down")
-        ):
+        ) as fetch:
             result = projects.get_pinned_projects("Hamed-Ej")
+            self.assertEqual(projects.get_pinned_projects("Hamed-Ej"), result)
+            fetch.assert_called_once()
+            with projects._cache_lock:
+                projects._cache["retry_at"] = time.monotonic() - 1
+            projects.get_pinned_projects("Hamed-Ej")
+            self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(result[0]["name"], "Portfolio")
         self.assertEqual(result, projects.FALLBACK_PROJECTS)
 
     def test_get_pinned_projects_falls_back_on_unexpected_page(self):

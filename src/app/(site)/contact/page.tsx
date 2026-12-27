@@ -1,11 +1,15 @@
-import type { Metadata } from "next";
+import type { ResolvingMetadata } from "next";
 import { SocialLinks } from "@/components/SocialLinks";
 import { ZahedanClock } from "@/components/ZahedanClock";
+import { pageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Get in touch with Hamed Ejbari about software, teaching, or a project idea.",
-};
+export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
+  return pageMetadata(parent, {
+    path: "/contact",
+    title: "Contact",
+    description: "Get in touch with Hamed Ejbari about software, teaching, or a project idea.",
+  });
+}
 
 export default function Contact() {
   return (

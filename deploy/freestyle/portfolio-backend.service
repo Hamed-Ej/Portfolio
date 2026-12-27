@@ -5,8 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=portfolio
-Group=portfolio
+User=__APP_USER__
+Group=__APP_GROUP__
 WorkingDirectory=__APP_DIR__/backend
 EnvironmentFile=__APP_DIR__/.env
 Environment=FLASK_DEBUG=0

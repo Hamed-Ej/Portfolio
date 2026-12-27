@@ -7,9 +7,11 @@ from .config import Config, validate_config
 from .extensions import db, migrate
 
 
-def create_app():
+def create_app(config=None):
     app = Flask(__name__)
     app.config.from_object(Config)
+    if config is not None:
+        app.config.update(config)
     validate_config(app)
 
     # No ProxyFix on purpose. The Next.js proxy forwards the request headers
@@ -43,6 +45,20 @@ def create_app():
 
         touch()
         return jsonify({"status": "ok"})
+
+    @app.get("/readyz")
+    def readyz():
+        from sqlalchemy.exc import SQLAlchemyError
+        from .models import Post
+
+        try:
+            # Exercise the mapped columns, including migrations, even on an empty site.
+            db.session.execute(db.select(Post).limit(1)).first()
+        except SQLAlchemyError:
+            db.session.rollback()
+            app.logger.exception("Database readiness check failed")
+            return jsonify({"status": "unavailable"}), 503
+        return jsonify({"status": "ready"})
 
     @app.route("/uploads/<path:filename>")
     def uploads(filename):

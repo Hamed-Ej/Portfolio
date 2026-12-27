@@ -30,20 +30,16 @@ class _LinkRelFilter(Filter):
             yield token
 
 
-_cleaner = Cleaner(
-    tags=ALLOWED_TAGS,
-    attributes=ALLOWED_ATTRS,
-    protocols=ALLOWED_PROTOCOLS,
-    strip=False,
-    filters=[_LinkRelFilter],
-)
-
-
 def md_to_html(md_text: str) -> str:
-    # fenced_code without codehilite: frontend already highlights via rehype-highlight,
-    # so skip per-request Pygments highlighting here
     html = markdown.markdown(md_text or "", extensions=["fenced_code","tables","toc"])
-    return _cleaner.clean(html)
+    # Bleach keeps mutable HTML parser state, which cannot be shared by threads.
+    return Cleaner(
+        tags=ALLOWED_TAGS,
+        attributes=ALLOWED_ATTRS,
+        protocols=ALLOWED_PROTOCOLS,
+        strip=False,
+        filters=[_LinkRelFilter],
+    ).clean(html)
 
 
 def excerpt_from_md(md_text: str, max_len=160):
@@ -59,11 +55,13 @@ def list_posts():
     # public: only published, ordered published_at desc
     q = Post.query.filter_by(status="published").order_by(Post.published_at.desc(), Post.id.desc())
     try:
-        limit = min(int(request.args.get("limit", 50)), 100)
-        offset = max(int(request.args.get("offset", 0)), 0)
+        limit = int(request.args.get("limit", 50))
+        offset = int(request.args.get("offset", 0))
     except (TypeError, ValueError):
-        limit, offset = 50, 0
-    posts = q.offset(offset).limit(limit).all()
+        return jsonify({"error": "limit and offset must be integers"}), 400
+    if limit < 0 or not 0 <= offset <= 2**63 - 1:
+        return jsonify({"error": "limit or offset out of range"}), 400
+    posts = q.offset(offset).limit(min(limit, 100)).all()
     return jsonify([p.to_dict(include_content=False) for p in posts])
 
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { COPY, type Locale } from "../_lib/content";
 import { Header } from "./Header";
 import { Hero, MarqueeStrip, StatsRail } from "./Hero";
@@ -79,38 +80,40 @@ export function RpdfLanding() {
   const dir = locale === "fa" ? "rtl" : "ltr";
 
   return (
-    <div
-      id="top"
-      dir={dir}
-      lang={locale}
-      data-locale={locale}
-      className="rpdf-shell flex min-h-screen flex-col bg-background"
-    >
-      <SmoothScroll />
-      <a
-        href="#main"
-        className="sr-only rounded-[8px] bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[120]"
+    <DirectionProvider direction={dir}>
+      <div
+        id="top"
+        dir={dir}
+        lang={locale}
+        data-locale={locale}
+        className="rpdf-shell flex min-h-screen flex-col bg-background"
       >
-        {copy.meta.skipToContent}
-      </a>
+        <SmoothScroll />
+        <a
+          href="#main"
+          className="sr-only rounded-[8px] bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[120]"
+        >
+          {copy.meta.skipToContent}
+        </a>
 
-      <Header locale={locale} onLocaleChange={setLocale} copy={copy} />
+        <Header locale={locale} onLocaleChange={setLocale} copy={copy} />
 
-      <main id="main" className="flex-1">
-        <Hero copy={copy} />
-        <MarqueeStrip copy={copy} />
-        <StatsRail copy={copy} />
-        <CraftSection copy={copy} />
-        <FeaturesSection copy={copy} />
-        <DeepDivesSection copy={copy} locale={locale} />
-        <EngineeringSection copy={copy} locale={locale} />
-        <ShortcutsSection copy={copy} locale={locale} />
-        <DownloadSection copy={copy} locale={locale} />
-        <NotesSection copy={copy} />
-        <OpenSourceSection copy={copy} />
-      </main>
+        <main id="main" className="flex-1">
+          <Hero copy={copy} />
+          <MarqueeStrip copy={copy} />
+          <StatsRail copy={copy} />
+          <CraftSection copy={copy} />
+          <FeaturesSection copy={copy} />
+          <DeepDivesSection copy={copy} locale={locale} />
+          <EngineeringSection copy={copy} locale={locale} />
+          <ShortcutsSection copy={copy} locale={locale} />
+          <DownloadSection copy={copy} locale={locale} />
+          <NotesSection copy={copy} />
+          <OpenSourceSection copy={copy} />
+        </main>
 
-      <Footer copy={copy} />
-    </div>
+        <Footer copy={copy} />
+      </div>
+    </DirectionProvider>
   );
 }
