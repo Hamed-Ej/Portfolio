@@ -10,7 +10,11 @@ import {
 } from "../_lib/release";
 import type { Locale, RpdfCopy } from "../_lib/content";
 
-const STEP_TOKEN = /(rPDF-Setup-0\.0\.2\.exe|%LOCALAPPDATA%\\Programs\\rPDF|rpdf\.exe)/g;
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const STEP_TOKEN = new RegExp(
+  `(${[INSTALLER.name, "%LOCALAPPDATA%\\Programs\\rPDF", STANDALONE.name].map(escapeRegExp).join("|")})`,
+  "g",
+);
 
 function StepText({ step }: { step: string }) {
   return (
@@ -31,6 +35,18 @@ function StepText({ step }: { step: string }) {
 export function DownloadSection({ copy, locale }: { copy: RpdfCopy; locale: Locale }) {
   const { download, meta } = copy;
   const textDir = locale === "fa" ? "rtl" : "ltr";
+  const checksums = [
+    {
+      value: INSTALLER.sha256,
+      label: download.installerChecksumLabel,
+      copyLabel: download.installerCopyLabel,
+    },
+    {
+      value: STANDALONE.sha256,
+      label: download.standaloneChecksumLabel,
+      copyLabel: download.standaloneCopyLabel,
+    },
+  ];
 
   return (
     <section
@@ -181,44 +197,27 @@ export function DownloadSection({ copy, locale }: { copy: RpdfCopy; locale: Loca
                 </header>
 
                 <dl className="rp-checksum-list">
-                  <div>
-                    <dt className="rp-checksum-label" dir="ltr">
-                      {download.installerChecksumLabel}
-                    </dt>
-                    <dd className="rp-checksum-row">
-                      <code className="rp-checksum-code" dir="ltr">
-                        {INSTALLER.sha256}
-                      </code>
-                      <CopyButton
-                        value={INSTALLER.sha256}
-                        label={download.installerCopyLabel}
-                        copyLabel={download.copy}
-                        copiedLabel={download.copied}
-                        failedLabel={download.copyFailed}
-                        copyTooltip={download.copyToClipboard}
-                        copiedTooltip={download.copiedToClipboard}
-                      />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="rp-checksum-label" dir="ltr">
-                      {download.standaloneChecksumLabel}
-                    </dt>
-                    <dd className="rp-checksum-row">
-                      <code className="rp-checksum-code" dir="ltr">
-                        {STANDALONE.sha256}
-                      </code>
-                      <CopyButton
-                        value={STANDALONE.sha256}
-                        label={download.standaloneCopyLabel}
-                        copyLabel={download.copy}
-                        copiedLabel={download.copied}
-                        failedLabel={download.copyFailed}
-                        copyTooltip={download.copyToClipboard}
-                        copiedTooltip={download.copiedToClipboard}
-                      />
-                    </dd>
-                  </div>
+                  {checksums.map((checksum) => (
+                    <div key={checksum.value}>
+                      <dt className="rp-checksum-label" dir="ltr">
+                        {checksum.label}
+                      </dt>
+                      <dd className="rp-checksum-row">
+                        <code className="rp-checksum-code" dir="ltr">
+                          {checksum.value}
+                        </code>
+                        <CopyButton
+                          value={checksum.value}
+                          label={checksum.copyLabel}
+                          copyLabel={download.copy}
+                          copiedLabel={download.copied}
+                          failedLabel={download.copyFailed}
+                          copyTooltip={download.copyToClipboard}
+                          copiedTooltip={download.copiedToClipboard}
+                        />
+                      </dd>
+                    </div>
+                  ))}
                 </dl>
 
                 <div className="mt-5">
@@ -236,7 +235,7 @@ export function DownloadSection({ copy, locale }: { copy: RpdfCopy; locale: Loca
                       copiedTooltip={download.copiedToClipboard}
                     />
                   </div>
-                  <pre className="rp-code-block">
+                  <pre className="rp-code-block" dir="ltr">
                     <code>{VERIFY_COMMAND}</code>
                   </pre>
                 </div>

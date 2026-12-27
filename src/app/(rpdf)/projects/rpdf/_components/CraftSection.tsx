@@ -18,35 +18,29 @@ export function CraftSection({ copy }: { copy: RpdfCopy }) {
 
         <div className="rp-stack-panel">
           <div className="rp-stack-grid">
-            <div className="rp-arch">
-              <div className="rp-arch-head">
-                <p className="rp-arch-eyebrow">{craft.typical.eyebrow}</p>
-                <h3 className="rp-arch-title">{craft.typical.title}</h3>
-              </div>
-              <ol className="rp-arch-layers">
-                {craft.typical.layers.map((layer, index) => (
-                  <li key={layer} className="rp-layer">
-                    <span>{layer}</span>
-                    <span className="rp-layer-tag" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="rp-arch rp-arch-native">
-              <div className="rp-arch-head">
-                <p className="rp-arch-eyebrow rp-arch-eyebrow-accent">{craft.native.eyebrow}</p>
-                <h3 className="rp-arch-title">{craft.native.title}</h3>
-              </div>
-              <ol className="rp-arch-layers">
-                {craft.native.layers.map((layer, index) => (
-                  <li key={layer} className="rp-layer">
-                    <span>{layer}</span>
-                    <span className="rp-layer-tag" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            {[craft.typical, craft.native].map((column, columnIndex) => {
+              const native = columnIndex === 1;
+              return (
+                <div key={column.title} className={native ? "rp-arch rp-arch-native" : "rp-arch"}>
+                  <div className="rp-arch-head">
+                    <p className={native ? "rp-arch-eyebrow rp-arch-eyebrow-accent" : "rp-arch-eyebrow"}>
+                      {column.eyebrow}
+                    </p>
+                    <h3 className="rp-arch-title">{column.title}</h3>
+                  </div>
+                  <ol className="rp-arch-layers">
+                    {column.layers.map((layer, index) => (
+                      <li key={layer} className="rp-layer">
+                        <span>{layer}</span>
+                        <span className="rp-layer-tag" aria-hidden="true">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              );
+            })}
           </div>
 
           <div className="rp-stack-aside">

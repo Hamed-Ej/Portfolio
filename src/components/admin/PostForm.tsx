@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Eye, Save, Upload, X } from 'lucide-react';
 import { MarkdownEditor } from './MarkdownEditor';
 import { isRecoverableDraft, type PostFormInitial } from './draft';
 import { Notice, PageHeader, btnPrimary, btnSecondary, getCsrf, inputCls } from './ui';
+import { uploadAdminImage } from './api';
 import { slugify } from '@/lib/utils';
 
 function isSafeCoverUrl(value: string): boolean {
@@ -14,6 +15,18 @@ function isSafeCoverUrl(value: string): boolean {
   if (!v) return false;
   if (v.startsWith('/') && !v.startsWith('//')) return true;
   return v.startsWith('http://') || v.startsWith('https://');
+}
+
+function sameDraftValues(a: PostFormInitial, b: PostFormInitial): boolean {
+  return (
+    a.title === b.title &&
+    a.slug === b.slug &&
+    a.excerpt === b.excerpt &&
+    a.content_md === b.content_md &&
+    (a.cover_image || '') === (b.cover_image || '') &&
+    (a.status || 'draft') === (b.status || 'draft') &&
+    (a.lang || 'en') === (b.lang || 'en')
+  );
 }
 
 export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'new' | 'edit' }) {
@@ -28,12 +41,45 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [uploading, setUploading] = useState<'cover' | 'inline' | null>(null);
+  const [pendingUploads, setPendingUploads] = useState(0);
   const [savedAt, setSavedAt] = useState<string>('');
   // undefined while checking storage, null when autosave can resume.
   const [savedDraft, setSavedDraft] = useState<PostFormInitial | null>();
   const router = useRouter();
   const draftKey = `portfolio:draft:${mode}:${initial.id ?? 'new'}`;
-  const canSave = !saving && !uploading && savedDraft === null && !!title.trim();
+  const pendingUploadsRef = useRef(0);
+  const latestDraft = useRef<PostFormInitial>({
+    title,
+    slug,
+    excerpt,
+    content_md: content,
+    cover_image: cover,
+    status,
+    lang,
+  });
+  const canSave =
+    !saving && !uploading && pendingUploads === 0 && savedDraft === null && !!title.trim();
+  const saveLabel = saving
+    ? 'Saving...'
+    : uploading || pendingUploads > 0
+      ? 'Uploading...'
+      : status === 'draft'
+        ? 'Save draft'
+        : mode === 'new'
+          ? 'Publish'
+          : 'Save changes';
+
+  useEffect(() => {
+    latestDraft.current = {
+      title,
+      slug,
+      excerpt,
+      content_md: content,
+      cover_image: cover,
+      status,
+      lang,
+    };
+  }, [title, slug, excerpt, content, cover, status, lang]);
 
   useEffect(() => {
     try {
@@ -111,49 +157,70 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
     if (autoSlug) setSlug(slugify(v));
   }
 
-  async function uploadFile(file: File, target: 'cover' | 'inline') {
+  function settlePendingUpload() {
+    pendingUploadsRef.current = Math.max(0, pendingUploadsRef.current - 1);
+    setPendingUploads(pendingUploadsRef.current);
+    if (pendingUploadsRef.current === 0) setUploading(null);
+  }
+
+  async function uploadFile(file: File, target: 'cover' | 'inline'): Promise<string | undefined> {
     if (uploading || saving) return;
     setUploading(target);
     setErr('');
-    try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'X-CSRF-Token': getCsrf() },
-        body: fd,
-      });
-      if (res.status === 401) throw new Error('Session expired. Please sign in again.');
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Upload failed.');
-      if (!data.url) throw new Error('Upload did not return an image URL.');
-      if (target === 'cover') setCover(data.url);
-      return data.url as string;
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Upload error.');
-    } finally {
-      setUploading(null);
+    pendingUploadsRef.current += 1;
+    setPendingUploads(pendingUploadsRef.current);
+    const result = await uploadAdminImage(file, 'Upload error.');
+    if (!result.ok) {
+      setErr(result.error);
+      settlePendingUpload();
+      return;
     }
+    if (target === 'cover') {
+      setCover(result.url);
+      settlePendingUpload();
+    }
+    return result.url;
   }
 
   async function save() {
     if (!canSave) return;
     setErr('');
     setSaving(true);
+    const snapshot: PostFormInitial = {
+      title,
+      slug,
+      excerpt,
+      content_md: content,
+      cover_image: cover,
+      status,
+      lang,
+    };
+    latestDraft.current = snapshot;
     try {
-      const payload = { title, slug, excerpt, content_md: content, cover_image: cover || null, status, lang };
+      const payload = {
+        title: snapshot.title,
+        slug: snapshot.slug,
+        excerpt: snapshot.excerpt,
+        content_md: snapshot.content_md,
+        cover_image: snapshot.cover_image || null,
+        status: snapshot.status,
+        lang: snapshot.lang,
+      };
       const url = mode === 'new' ? '/api/admin/posts' : `/api/admin/posts/${initial.id}`;
       const method = mode === 'new' ? 'POST' : 'PUT';
       const res = await fetch(url, {
         method,
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
         body: JSON.stringify(payload),
       });
       if (res.status === 401) throw new Error('Session expired. Please sign in again.');
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Save failed (${res.status}).`);
+      if (!sameDraftValues(snapshot, latestDraft.current)) {
+        setErr('Post saved, but newer edits are still unsaved. Save again to include them.');
+        setSaving(false);
+        return;
+      }
       try {
         localStorage.removeItem(draftKey);
       } catch {
@@ -197,15 +264,7 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
               className={btnPrimary}
             >
               <Save size={15} aria-hidden="true" />
-              {saving
-                ? 'Saving...'
-                : uploading
-                  ? 'Uploading...'
-                  : status === 'draft'
-                    ? 'Save draft'
-                    : mode === 'new'
-                      ? 'Publish'
-                      : 'Save changes'}
+              {saveLabel}
             </button>
           </>
         }
@@ -241,7 +300,6 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
         disabled={saving || savedDraft !== null}
         className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start"
       >
-        {/* Main editor column */}
         <div className="space-y-5 min-w-0">
           <div>
             <label htmlFor="post-title" className="block text-sm font-medium text-foreground mb-1.5">
@@ -290,13 +348,13 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
               onChange={setContent}
               uploading={uploading}
               uploadImage={(file) => uploadFile(file, 'inline')}
+              onUploadSettled={settlePendingUpload}
               placeholder={lang === 'fa' ? '# سلام\n\nاینجا بنویسید...' : '# Heading\n\nStart writing...'}
               dir={lang === 'fa' ? 'rtl' : 'ltr'}
             />
           </div>
         </div>
 
-        {/* Sticky settings sidebar */}
         <aside className="rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 space-y-5 lg:sticky lg:top-6">
           <div>
             <label htmlFor="post-status" className="block text-sm font-medium text-foreground mb-1.5">
@@ -424,15 +482,7 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
               disabled={!canSave}
               className={`${btnPrimary} w-full`}
             >
-              {saving
-                ? 'Saving...'
-                : uploading
-                  ? 'Uploading...'
-                  : status === 'draft'
-                    ? 'Save draft'
-                    : mode === 'new'
-                      ? 'Publish'
-                      : 'Save changes'}
+              {saveLabel}
             </button>
             <button
               type="button"

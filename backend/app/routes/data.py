@@ -21,7 +21,5 @@ def get_profile():
 
 @data_bp.route('/projects', methods=['GET'])
 def get_projects():
-    # Pulled from the pinned repositories on https://github.com/Hamed-Ej
-    # (cached, with stale/static fallback when GitHub is unreachable).
     return jsonify(get_pinned_projects())
 

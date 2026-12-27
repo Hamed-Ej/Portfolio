@@ -1,5 +1,17 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+
+const linkStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  minHeight: "44px",
+  padding: "0 20px",
+  borderRadius: "9px",
+  fontSize: "15px",
+  fontWeight: 500,
+  textDecoration: "none",
+};
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -15,6 +27,7 @@ export default function GlobalNotFound() {
       <body
         style={{
           margin: 0,
+          boxSizing: "border-box",
           minHeight: "100vh",
           display: "flex",
           alignItems: "center",
@@ -53,16 +66,9 @@ export default function GlobalNotFound() {
             <Link
               href="/"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                minHeight: "44px",
-                padding: "0 20px",
-                borderRadius: "9px",
+                ...linkStyle,
                 background: "#FF7A1A",
                 color: "#1A0D02",
-                fontSize: "15px",
-                fontWeight: 500,
-                textDecoration: "none",
               }}
             >
               Go to ejbari.me
@@ -70,16 +76,9 @@ export default function GlobalNotFound() {
             <Link
               href="/projects/rpdf"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                minHeight: "44px",
-                padding: "0 20px",
-                borderRadius: "9px",
+                ...linkStyle,
                 border: "1px solid #30271F",
                 color: "#F3ECE4",
-                fontSize: "15px",
-                fontWeight: 500,
-                textDecoration: "none",
               }}
             >
               Open rPDF

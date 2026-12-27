@@ -14,7 +14,6 @@
   --gray-200: #e5e7eb;
   --gray-400: #9ca3af;
   --gray-500: #6b7280;
-  --gray-700: #374151;
   --gray-800: #1f2937;
   --gray-900: #111827;
   --border: var(--gray-200);
@@ -34,7 +33,6 @@
   --gray-200: #272e3d;
   --gray-400: #6b7280;
   --gray-500: #9ca3af;
-  --gray-700: #e5e7eb;
   --gray-800: #f3f4f6;
   --gray-900: #f9fafb;
   --border: var(--gray-200);
@@ -45,15 +43,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-border: var(--border);
-  --color-muted: var(--muted);
-  --color-ring: var(--ring);
-  --color-gray-50: var(--gray-50);
   --color-gray-100: var(--gray-100);
   --color-gray-200: var(--gray-200);
   --color-gray-400: var(--gray-400);
   --color-gray-500: var(--gray-500);
-  --color-gray-700: var(--gray-700);
   --color-gray-800: var(--gray-800);
   --color-gray-900: var(--gray-900);
 }
@@ -133,7 +126,6 @@ a {
   max-width: 65ch;
 }
 .prose :where(p):not(:where([class~="not-prose"] *)) { margin: 1.25em 0; line-height: 1.75; color: var(--gray-500); }
-.dark .prose :where(p):not(:where([class~="not-prose"] *)) { color: var(--gray-500); }
 .prose :where(h1,h2,h3):not(:where([class~="not-prose"] *)) { font-weight: 800; letter-spacing: -0.02em; color: var(--foreground); margin: 2em 0 0.6em; }
 .prose :where(a):not(:where([class~="not-prose"] *)) { color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; }
 .prose :where(code):not(:where([class~="not-prose"] *)) { background: var(--gray-100); padding: 0.15em 0.35em; font-size: 0.875em; }
@@ -159,7 +151,6 @@ body:has([data-admin-shell]) > footer {
 
 [data-admin-shell],
 [data-admin-login] {
-  --admin-bg: var(--background);
   --admin-surface: color-mix(in srgb, var(--foreground) 3%, var(--background));
   --admin-surface-strong: color-mix(in srgb, var(--foreground) 6%, var(--background));
   --admin-border: color-mix(in srgb, var(--foreground) 14%, transparent);
@@ -184,7 +175,6 @@ body:has([data-admin-shell]) > footer {
   --admin-border: color-mix(in srgb, var(--foreground) 13%, transparent);
   --admin-border-strong: color-mix(in srgb, var(--foreground) 26%, transparent);
   --admin-muted: color-mix(in srgb, var(--foreground) 64%, var(--background));
-  --admin-faint: color-mix(in srgb, var(--foreground) 44%, var(--background));
   --admin-ok: #47cd89;
   --admin-ok-bg: color-mix(in srgb, #47cd89 14%, transparent);
   --admin-warn: #fdb022;
@@ -201,14 +191,13 @@ body:has([data-admin-shell]) > footer {
 }
 
 
-.site-main {
+.site-main, .site-footer {
   max-width: 1360px;
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
 .site-main:has(.portfolio-home) { max-width: none; }
 .site-main:has(.portfolio-home) + footer { display: none; }
-.site-footer { max-width: 1360px; margin-inline: auto; padding-inline: var(--gutter); }
 
 /* A fine paper texture across the printed surface, including the masthead. */
 body:has(.folio)::after {

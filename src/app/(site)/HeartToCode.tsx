@@ -39,7 +39,7 @@ const words = "In class, I explain how the heart works. On this site, I turn it 
 
 export function HeartToCode() {
   return (
-    <div className={styles.story} data-scene="story">
+    <section className={`${styles.content} ${styles.story}`} data-scene="story">
       <div className={styles.pin}>
         <div data-pixels="" aria-hidden="true">
           <svg viewBox="-1 -1 19 12" fill="currentColor">
@@ -62,6 +62,6 @@ export function HeartToCode() {
           ))}
         </p>
       </div>
-    </div>
+    </section>
   );
 }

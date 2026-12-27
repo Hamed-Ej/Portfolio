@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react';
@@ -10,47 +10,16 @@ import {
   StatusBadge,
   btnPrimary,
   btnSecondary,
-  getCsrf,
 } from '@/components/admin/ui';
+import { patchPostStatus, useAdminPost } from '@/components/admin/api';
 import { invalidateDashboard } from '@/components/admin/useDashboard';
-import { isRTL, type Post } from '@/lib/blog';
+import { isRTL } from '@/lib/blog';
 
 export default function AdminPostPreview() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const [post, setPost] = useState<Post | null>(null);
-  const [err, setErr] = useState('');
+  const { post, setPost, err, setErr } = useAdminPost(params.id);
   const [toggling, setToggling] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      if (!/^\d+$/.test(params.id || '')) {
-        setErr('Invalid post ID.');
-        return;
-      }
-      try {
-        const res = await fetch(`/api/admin/posts/${params.id}`, { credentials: 'include' });
-        if (cancelled) return;
-        if (res.status === 401) {
-          router.replace('/admin/login');
-          return;
-        }
-        if (!res.ok) {
-          setErr('Failed to load post.');
-          return;
-        }
-        const data = (await res.json()) as Post;
-        if (!cancelled) setPost(data);
-      } catch {
-        if (!cancelled) setErr('Failed to load post.');
-      }
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [params.id, router]);
 
   async function toggleStatus() {
     if (!post) return;
@@ -58,22 +27,19 @@ export default function AdminPostPreview() {
     setToggling(true);
     setErr('');
     try {
-      const res = await fetch(`/api/admin/posts/${post.id}/status`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
-        body: JSON.stringify({ status: next }),
-      });
-      if (res.status === 401) {
-        router.replace('/admin/login');
-        return;
+      const result = await patchPostStatus(post.id, next);
+      if (!result.ok) {
+        if (result.unauthorized) {
+          router.replace('/admin/login');
+          return;
+        }
+        throw new Error('Could not update post status.');
       }
-      if (!res.ok) throw new Error();
       invalidateDashboard();
-      const updated = (await res.json()) as Post;
-      if (updated?.status !== next) throw new Error();
       setPost((prev) =>
-        prev?.id === post.id ? { ...prev, status: updated.status, published_at: updated.published_at } : prev,
+        prev?.id === post.id
+          ? { ...prev, status: result.post.status, published_at: result.post.published_at }
+          : prev,
       );
     } catch {
       setErr('Could not update post status.');

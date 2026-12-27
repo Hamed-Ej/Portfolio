@@ -7,6 +7,7 @@ from unittest.mock import patch
 from sqlalchemy.exc import OperationalError
 
 from app import throttle
+from app.auth import ph, verify_password
 from app.extensions import db
 from app.models import Post
 from app.routes import blog
@@ -24,6 +25,23 @@ class ApiTestCase(unittest.TestCase):
         })
         self.assertEqual(result.status_code, 200)
         return {"X-CSRF-Token": self.client.get_cookie("csrf_token").value}
+
+    def test_password_verification_rejects_wrong_and_malformed_hashes(self):
+        good = ph.hash("right-password")
+        self.assertTrue(verify_password(good, "right-password"))
+        self.assertFalse(verify_password(good, "wrong-password"))
+        self.assertFalse(verify_password("not-an-argon2-hash", "right-password"))
+
+    def test_admin_rejects_slug_over_column_limit(self):
+        headers = self.login()
+        for slug in ("a" * 81, "a" * 80):
+            with self.subTest(length=len(slug)):
+                result = self.client.post(
+                    "/api/admin/posts",
+                    json={"title": "Valid title", "slug": slug, "content_md": "body"},
+                    headers=headers,
+                )
+                self.assertEqual(result.status_code, 400 if len(slug) > 80 else 201)
 
     def test_readiness_checks_database_separately_from_liveness(self):
         self.assertEqual(self.client.get("/readyz").status_code, 200)

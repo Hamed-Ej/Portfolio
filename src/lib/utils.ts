@@ -15,9 +15,3 @@ export function slugify(input: string) {
     .replace(/^-|-$/g, "")
     .slice(0, 80);
 }
-
-export function excerptFromMarkdown(md: string, max = 160) {
-  const text = md.replace(/[#*`_>\[\]\(\)!]/g, " ").replace(/\s+/g, " ").trim();
-  if (text.length <= max) return text;
-  return text.slice(0, max - 1).trim() + "…";
-}

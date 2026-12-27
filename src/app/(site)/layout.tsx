@@ -10,14 +10,12 @@ const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display" }
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
-  display: "swap",
   variable: "--font-mono",
 });
 
 const lalezar = Lalezar({
   weight: "400",
   subsets: ["arabic"],
-  display: "swap",
   variable: "--font-lalezar",
 });
 
@@ -63,8 +61,6 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#f4f1ea" },
     { media: "(prefers-color-scheme: dark)", color: "#1b1b19" },
   ],
-  width: "device-width",
-  initialScale: 1,
 };
 
 const jsonLd = {

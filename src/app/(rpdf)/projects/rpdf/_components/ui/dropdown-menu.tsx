@@ -46,22 +46,6 @@ function DropdownMenuContent({
   );
 }
 
-function DropdownMenuItem({
-  className,
-  ...props
-}: React.ComponentProps<typeof MenuPrimitive.Item>) {
-  return (
-    <MenuPrimitive.Item
-      data-slot="dropdown-menu-item"
-      className={cn(
-        "flex cursor-default items-center gap-3 rounded-[11px] px-3 py-2.5 text-sm text-foreground outline-none transition-colors duration-150 ease-out data-highlighted:bg-surface-2",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 function DropdownMenuLinkItem({
   className,
   ...props
@@ -95,7 +79,6 @@ export {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLinkItem,
   DropdownMenuSeparator,
 };

@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
   XCircle,
+  type LucideIcon,
 } from 'lucide-react';
 
 export const btnPrimary =
@@ -19,9 +20,6 @@ export const btnSecondary =
 
 export const btnGhost =
   'inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-sm font-medium text-[var(--admin-muted)] transition-colors duration-150 hover:text-foreground hover:bg-[var(--admin-surface-strong)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
-
-export const btnDanger =
-  'inline-flex items-center justify-center gap-1.5 rounded-[7px] border border-[var(--admin-danger-border)] bg-background px-2.5 py-1.5 text-sm font-medium text-[var(--admin-danger)] transition-colors duration-150 hover:bg-[var(--admin-danger-bg)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
 
 export const inputCls =
   'w-full rounded-[7px] border border-[var(--admin-border)] bg-background px-3 py-2 text-sm text-foreground placeholder:text-[var(--admin-faint)] transition-colors duration-150 hover:border-[var(--admin-border-strong)] focus:border-foreground focus:outline-none';
@@ -126,7 +124,7 @@ export function PageHeader({
   actions,
 }: {
   title: string;
-  description?: React.ReactNode;
+  description: React.ReactNode;
   actions?: React.ReactNode;
 }) {
   return (
@@ -135,9 +133,7 @@ export function PageHeader({
         <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.03em] leading-tight text-foreground">
           {title}
         </h1>
-        {description ? (
-          <p className="text-sm text-[var(--admin-muted)] mt-1">{description}</p>
-        ) : null}
+        <p className="text-sm text-[var(--admin-muted)] mt-1">{description}</p>
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div> : null}
     </div>
@@ -176,64 +172,74 @@ export function Panel({
 export function InfoRow({
   label,
   children,
-  mono = false,
 }: {
   label: string;
   children: React.ReactNode;
-  mono?: boolean;
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5 border-b border-[var(--admin-border)] last:border-b-0">
       <span className="text-sm text-[var(--admin-muted)] shrink-0">{label}</span>
-      <span
-        className={`text-sm text-right text-foreground min-w-0 truncate ${mono ? 'font-mono text-[13px] tabular-nums' : 'tabular-nums'}`}
-      >
+      <span className="text-sm text-right text-foreground min-w-0 truncate font-mono text-[13px] tabular-nums">
         {children}
       </span>
     </div>
   );
 }
 
+type BadgeStatus = 'published' | 'draft' | 'ok' | 'warning' | 'critical' | 'info';
+
+const STATUS_BADGE: Record<
+  BadgeStatus,
+  { icon: LucideIcon; className: string; label: string }
+> = {
+  published: {
+    icon: CheckCircle2,
+    className: 'text-[var(--admin-ok)] bg-[var(--admin-ok-bg)]',
+    label: 'Published',
+  },
+  ok: {
+    icon: CheckCircle2,
+    className: 'text-[var(--admin-ok)] bg-[var(--admin-ok-bg)]',
+    label: 'Healthy',
+  },
+  draft: {
+    icon: CircleDashed,
+    className: 'text-[var(--admin-muted)] bg-[var(--admin-surface-strong)]',
+    label: 'Draft',
+  },
+  warning: {
+    icon: AlertTriangle,
+    className: 'text-[var(--admin-warn)] bg-[var(--admin-warn-bg)]',
+    label: 'Warning',
+  },
+  critical: {
+    icon: XCircle,
+    className: 'text-[var(--admin-danger)] bg-[var(--admin-danger-bg)]',
+    label: 'Critical',
+  },
+  info: {
+    icon: Info,
+    className: 'text-[var(--admin-muted)] bg-[var(--admin-surface-strong)]',
+    label: 'Note',
+  },
+};
+
 export function StatusBadge({
   status,
   label,
 }: {
-  status: 'published' | 'draft' | 'ok' | 'warning' | 'critical' | 'info';
+  status: BadgeStatus;
   label?: string;
 }) {
-  const styles: Record<string, string> = {
-    published: 'text-[var(--admin-ok)] bg-[var(--admin-ok-bg)]',
-    ok: 'text-[var(--admin-ok)] bg-[var(--admin-ok-bg)]',
-    draft: 'text-[var(--admin-muted)] bg-[var(--admin-surface-strong)]',
-    warning: 'text-[var(--admin-warn)] bg-[var(--admin-warn-bg)]',
-    critical: 'text-[var(--admin-danger)] bg-[var(--admin-danger-bg)]',
-    info: 'text-[var(--admin-muted)] bg-[var(--admin-surface-strong)]',
-  };
-  const defaults: Record<string, string> = {
-    published: 'Published',
-    draft: 'Draft',
-    ok: 'Healthy',
-    warning: 'Warning',
-    critical: 'Critical',
-    info: 'Note',
-  };
-  const Icon =
-    status === 'published' || status === 'ok'
-      ? CheckCircle2
-      : status === 'warning'
-        ? AlertTriangle
-        : status === 'critical'
-          ? XCircle
-          : status === 'draft'
-            ? CircleDashed
-            : Info;
+  const meta = STATUS_BADGE[status];
+  const Icon = meta.icon;
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-xs font-medium whitespace-nowrap ${styles[status]}`}
+      className={`inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-xs font-medium whitespace-nowrap ${meta.className}`}
     >
       <Icon size={12} aria-hidden="true" className="shrink-0" />
-      {label ?? defaults[status]}
+      {label ?? meta.label}
     </span>
   );
 }
@@ -248,16 +254,15 @@ export function LangBadge({ lang }: { lang?: string }) {
 }
 
 export function Notice({
-  tone = 'info',
+  tone,
   children,
   onDismiss,
 }: {
-  tone?: 'info' | 'ok' | 'danger' | 'warn';
+  tone: 'ok' | 'danger' | 'warn';
   children: React.ReactNode;
   onDismiss?: () => void;
 }) {
-  const cls: Record<string, string> = {
-    info: 'border-[var(--admin-border)] bg-[var(--admin-surface)] text-foreground',
+  const cls: Record<'ok' | 'danger' | 'warn', string> = {
     ok: 'border-[var(--admin-ok)]/30 bg-[var(--admin-ok-bg)] text-[var(--admin-ok)]',
     warn: 'border-[var(--admin-warn)]/35 bg-[var(--admin-warn-bg)] text-[var(--admin-warn)]',
     danger: 'border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]',
@@ -287,13 +292,11 @@ export function ConfirmDeleteButton({
   disabled,
   label = 'Delete',
   confirmLabel = 'Confirm delete',
-  compact = false,
 }: {
   onConfirm: () => void | Promise<void>;
   disabled?: boolean;
   label?: string;
   confirmLabel?: string;
-  compact?: boolean;
 }) {
   const [armed, setArmed] = useState(false);
 
@@ -313,7 +316,7 @@ export function ConfirmDeleteButton({
             setArmed(false);
             await onConfirm();
           }}
-          className={`inline-flex items-center rounded-[6px] bg-[var(--admin-danger)] text-white font-medium cursor-pointer hover:opacity-90 disabled:opacity-50 ${compact ? 'px-2 py-1 text-xs' : 'px-2.5 py-1.5 text-xs'}`}
+          className="inline-flex items-center rounded-[6px] bg-[var(--admin-danger)] text-white font-medium cursor-pointer hover:opacity-90 disabled:opacity-50 px-2 py-1 text-xs"
         >
           {confirmLabel}
         </button>
@@ -321,7 +324,7 @@ export function ConfirmDeleteButton({
           type="button"
           disabled={disabled}
           onClick={() => setArmed(false)}
-          className={`inline-flex items-center rounded-[6px] border border-[var(--admin-border)] bg-background text-[var(--admin-muted)] cursor-pointer hover:text-foreground ${compact ? 'px-2 py-1 text-xs' : 'px-2 py-1.5 text-xs'}`}
+          className="inline-flex items-center rounded-[6px] border border-[var(--admin-border)] bg-background text-[var(--admin-muted)] cursor-pointer hover:text-foreground px-2 py-1 text-xs"
         >
           Cancel
         </button>
@@ -334,11 +337,7 @@ export function ConfirmDeleteButton({
       type="button"
       disabled={disabled}
       onClick={() => setArmed(true)}
-      className={
-        compact
-          ? 'inline-flex items-center gap-1 rounded-[6px] border border-[var(--admin-danger-border)] bg-background px-2 py-1 text-xs font-medium text-[var(--admin-danger)] transition-colors duration-150 hover:bg-[var(--admin-danger-bg)] disabled:opacity-50 cursor-pointer'
-          : btnDanger
-      }
+      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--admin-danger-border)] bg-background px-2 py-1 text-xs font-medium text-[var(--admin-danger)] transition-colors duration-150 hover:bg-[var(--admin-danger-bg)] disabled:opacity-50 cursor-pointer"
       aria-label={label}
     >
       <Trash2 size={13} aria-hidden="true" />
@@ -353,15 +352,13 @@ export function EmptyState({
   action,
 }: {
   title: string;
-  description?: string;
+  description: string;
   action?: React.ReactNode;
 }) {
   return (
     <div className="rounded-[10px] border border-dashed border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-6 py-10 text-center">
       <p className="text-sm font-medium text-foreground">{title}</p>
-      {description ? (
-        <p className="text-sm text-[var(--admin-muted)] mt-1 max-w-md mx-auto">{description}</p>
-      ) : null}
+      <p className="text-sm text-[var(--admin-muted)] mt-1 max-w-md mx-auto">{description}</p>
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </div>
   );
@@ -459,7 +456,47 @@ export function SegmentedBar({
   );
 }
 
-/* Publishing activity bar chart (12 months, real database counts). */
+export function SegmentedControl<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+  size = 'md',
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly { value: T; label: React.ReactNode }[];
+  label: string;
+  size?: 'sm' | 'md';
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex rounded-[7px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={`rounded-[5px] text-xs font-medium transition-colors cursor-pointer ${
+            size === 'sm' ? 'px-2.5 py-1' : 'px-2.5 py-1.5'
+          } ${
+            value === option.value
+              ? 'bg-background text-foreground border border-[var(--admin-border)]'
+              : 'text-[var(--admin-muted)] hover:text-foreground border border-transparent'
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* Posts created bar chart (12 months, counts created_at including drafts). */
 export function ActivityChart({ data }: { data: { month: string; count: number }[] }) {
   if (data.length === 0) {
     return <div className="text-sm text-[var(--admin-muted)] py-10 text-center">No activity data yet.</div>;
@@ -512,36 +549,24 @@ export function ActivityChart({ data }: { data: { month: string; count: number }
         })}
         {data.map((d, i) => {
           const cx = padL + slotW * i + slotW / 2;
-          const h = d.count > 0 ? Math.max(4, (d.count / max) * (base - top)) : 0;
+          const isZero = d.count === 0;
+          const h = isZero ? 2 : Math.max(4, (d.count / max) * (base - top));
           const isCurrent = i === data.length - 1;
           const isPeak = peak > 0 && d.count === peak;
           const showLabel = i === 0 || i === Math.floor(data.length / 2) || i === data.length - 1 || i % 3 === 0;
           return (
             <g key={d.month}>
-              {d.count > 0 ? (
-                <rect
-                  x={cx - barW / 2}
-                  y={base - h}
-                  width={barW}
-                  height={h}
-                  rx="2"
-                  fill={isPeak || isCurrent ? 'var(--signal)' : 'var(--foreground)'}
-                  fillOpacity={isPeak ? 0.92 : isCurrent ? 0.85 : 0.72}
-                >
-                  <title>{`${formatMonth(d.month)}: ${d.count} ${d.count === 1 ? 'post' : 'posts'}`}</title>
-                </rect>
-              ) : (
-                <rect
-                  x={cx - barW / 2}
-                  y={base - 2}
-                  width={barW}
-                  height={2}
-                  rx="1"
-                  fill="var(--admin-border)"
-                >
-                  <title>{`${formatMonth(d.month)}: 0 posts`}</title>
-                </rect>
-              )}
+              <rect
+                x={cx - barW / 2}
+                y={isZero ? base - 2 : base - h}
+                width={barW}
+                height={h}
+                rx={isZero ? 1 : 2}
+                fill={isZero ? 'var(--admin-border)' : isPeak || isCurrent ? 'var(--signal)' : 'var(--foreground)'}
+                fillOpacity={isZero ? undefined : isPeak ? 0.92 : isCurrent ? 0.85 : 0.72}
+              >
+                <title>{`${formatMonth(d.month)}: ${d.count} ${d.count === 1 ? 'post' : 'posts'}`}</title>
+              </rect>
               {showLabel ? (
                 <text
                   x={cx}
@@ -569,7 +594,6 @@ export function MetricHistoryChart({
   fixedMax,
   threshold,
   heightClass = 'h-16',
-  accent = false,
 }: {
   values: (number | null)[];
   label: string;
@@ -577,7 +601,6 @@ export function MetricHistoryChart({
   fixedMax?: number;
   threshold?: number | null;
   heightClass?: string;
-  accent?: boolean;
 }) {
   const clean = values.filter((v): v is number => v !== null && Number.isFinite(v));
   if (clean.length < 2) {
@@ -596,7 +619,6 @@ export function MetricHistoryChart({
   const y = (v: number) => H - 4 - (Math.min(maxV, Math.max(0, v)) / maxV) * (H - 10);
   const line = clean.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const fmt = (n: number) => (unit === '%' ? `${Math.round(n)}%` : `${n.toFixed(2)}${unit}`);
-  const strokeColor = accent ? 'var(--signal)' : 'var(--foreground)';
 
   return (
     <div>
@@ -607,7 +629,7 @@ export function MetricHistoryChart({
         role="img"
         aria-label={`${label} history, latest ${fmt(clean[clean.length - 1])}`}
       >
-        <path d={`${line} L${W},${H} L0,${H} Z`} fill={strokeColor} fillOpacity={0.09} stroke="none" />
+        <path d={`${line} L${W},${H} L0,${H} Z`} fill="var(--foreground)" fillOpacity={0.09} stroke="none" />
         {threshold && threshold <= maxV ? (
           <line
             x1="0"
@@ -624,7 +646,7 @@ export function MetricHistoryChart({
         <path
           d={line}
           fill="none"
-          stroke={strokeColor}
+          stroke="var(--foreground)"
           strokeWidth="1.5"
           vectorEffect="non-scaling-stroke"
         />
@@ -641,11 +663,9 @@ export function MetricHistoryChart({
 export function NetworkHistoryChart({
   rx,
   tx,
-  heightClass = 'h-16',
 }: {
   rx: (number | null)[];
   tx: (number | null)[];
-  heightClass?: string;
 }) {
   const paired = rx
     .map((r, i) => ({ r: r ?? 0, t: tx[i] ?? 0, ok: r != null || tx[i] != null }))
@@ -659,9 +679,10 @@ export function NetworkHistoryChart({
   }
   const W = 320;
   const H = 64;
-  const peak = Math.max(1, ...paired.map((p) => Math.max(p.r, p.t)));
+  const peak = Math.max(0, ...paired.map((p) => Math.max(p.r, p.t)));
+  const maxScale = Math.max(1, peak);
   const x = (i: number) => (i * W) / (paired.length - 1);
-  const y = (v: number) => H - 4 - (Math.max(0, v) / peak) * (H - 10);
+  const y = (v: number) => H - 4 - (Math.max(0, v) / maxScale) * (H - 10);
   const rxLine = paired.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.r).toFixed(1)}`).join(' ');
   const txLine = paired.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.t).toFixed(1)}`).join(' ');
 
@@ -670,7 +691,7 @@ export function NetworkHistoryChart({
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className={`w-full ${heightClass}`}
+        className="w-full h-20"
         role="img"
         aria-label={`Network throughput history, peak ${formatRate(peak)}`}
       >

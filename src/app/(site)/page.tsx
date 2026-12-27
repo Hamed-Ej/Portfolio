@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpRight, Plus } from "lucide-react";
 import { HeartPlate } from "@/components/HeartPlate";
@@ -12,8 +11,6 @@ import { HeartToCode } from "./HeartToCode";
 import { Expertise } from "./Expertise";
 import { ProjectReel } from "./ProjectReel";
 import styles from "./home.module.css";
-
-export const metadata: Metadata = { title: { absolute: "Hamed Ejbari | Developer and Health Teacher" } };
 
 const questions = [
   ["What kind of role are you looking for?", "I’m looking for a backend or software engineering internship. I’d particularly like to work on Python APIs and the Linux systems that run them."],
@@ -42,9 +39,7 @@ export default function Home() {
           <ArrowDown size={19} aria-hidden /> Selected work
         </a>
       </section>
-      <div className={styles.content}>
-        <HeartToCode />
-      </div>
+      <HeartToCode />
       <Expertise />
       <div className={styles.content}>
         <section id="work" className={styles.work} aria-labelledby="work-title">

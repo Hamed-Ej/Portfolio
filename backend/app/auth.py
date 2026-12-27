@@ -6,7 +6,9 @@ from datetime import datetime, timedelta, timezone
 from flask import request, jsonify, current_app, g
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+
+from .extensions import db
+from .models import RevokedToken, utcnow
 
 ph = PasswordHasher()
 
@@ -21,16 +23,9 @@ DUMMY_HASH = (
 _MUTATING = ("POST", "PUT", "DELETE", "PATCH")
 
 
-def hash_password(plain: str) -> str:
-    return ph.hash(plain)
-
-
 def verify_password(hash_: str, plain: str) -> bool:
     try:
-        ph.verify(hash_, plain)
-        return True
-    except VerifyMismatchError:
-        return False
+        return ph.verify(hash_, plain)
     except Exception:
         return False
 
@@ -76,19 +71,12 @@ def _jwt_secret() -> str:
 
 
 def is_revoked(jti: str) -> bool:
-    from .extensions import db
-    from .models import RevokedToken
-
     if not jti:
         return False
     return db.session.get(RevokedToken, jti) is not None
 
 
 def revoke_token(token: str, secret: str) -> None:
-    from .extensions import db
-    from .models import RevokedToken
-    from .models import utcnow
-
     claims = verify_token(token, secret)
     jti = (claims or {}).get("jti")
     if not claims or not jti:
@@ -106,7 +94,7 @@ def revoke_token(token: str, secret: str) -> None:
 def ensure_admin_hash(app):
     cfg = app.config
     if not cfg.get("ADMIN_PASSWORD_HASH") and cfg.get("ADMIN_PASSWORD"):
-        cfg["ADMIN_PASSWORD_HASH"] = hash_password(cfg["ADMIN_PASSWORD"])
+        cfg["ADMIN_PASSWORD_HASH"] = ph.hash(cfg["ADMIN_PASSWORD"])
         # Deliberately not logging the hash: it is a credential.
         app.logger.info(
             "Hashed ADMIN_PASSWORD for this process. Set ADMIN_PASSWORD_HASH in "
@@ -137,21 +125,14 @@ def require_admin(fn):
         if not claims or is_revoked(claims.get("jti")):
             return jsonify({"error": "unauthorized"}), 401
         g.current_user = claims["sub"]
-        g.token_claims = claims
 
         # Fail closed: a mutation must present BOTH the cookie and a matching
         # header. Checking only "when the cookie exists" would let anyone that
         # drops the cookie skip CSRF entirely.
         if request.method in _MUTATING:
             csrf_cookie = request.cookies.get("csrf_token") or ""
-            csrf_header = (
-                request.headers.get("X-CSRF-Token")
-                or request.headers.get("X-CSRF-TOKEN")
-                or ""
-            )
-            if not csrf_cookie or not csrf_header or not hmac.compare_digest(
-                csrf_cookie, csrf_header
-            ):
+            csrf_header = request.headers.get("X-CSRF-Token") or ""
+            if not csrf_cookie or not csrf_header or not hmac.compare_digest(csrf_cookie, csrf_header):
                 return jsonify({"error": "csrf mismatch"}), 403
         return fn(*args, **kwargs)
 

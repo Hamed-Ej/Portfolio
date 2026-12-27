@@ -24,14 +24,11 @@ class Config:
     COOKIE_SECURE = _bool("COOKIE_SECURE", "1")
     _default_db = f"sqlite:///{(BASE_DIR / 'instance' / 'blog.db').as_posix()}"
     DATABASE_URL = os.getenv("DATABASE_URL", _default_db)
-    # Resolve relative sqlite path to absolute based on BASE_DIR
     if DATABASE_URL.startswith("sqlite:///") and not DATABASE_URL.startswith("sqlite:////"):
         rel = DATABASE_URL.replace("sqlite:///", "", 1)
-        # if not absolute (contains : or starts with /), make absolute
         if not (":" in rel or rel.startswith("/")):
             abs_path = (BASE_DIR / rel).resolve().as_posix()
             DATABASE_URL = f"sqlite:///{abs_path}"
-    # Normalize postgres url for sqlalchemy if needed
     if DATABASE_URL.startswith("postgres://"):
         DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
@@ -56,9 +53,6 @@ class Config:
     LOGIN_MAX_PER_USER = int(os.getenv("LOGIN_MAX_PER_USER", "10"))
 
 
-_INSECURE_SECRETS = {"", "dev-secret-change-me", "changeme", "change-me", "secret"}
-
-
 def validate_config(app):
     """Refuse to boot with fallback or short secrets unless explicitly allowed.
 
@@ -71,7 +65,7 @@ def validate_config(app):
     problems = []
     for name in ("SECRET_KEY", "JWT_SECRET"):
         value = app.config.get(name) or ""
-        if value in _INSECURE_SECRETS or len(value) < 32:
+        if len(value) < 32:
             problems.append(f"{name} must be a random value of at least 32 characters")
     if problems:
         raise RuntimeError(

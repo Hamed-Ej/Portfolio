@@ -82,7 +82,6 @@ jobs:
           JWT_SECRET: another-ci-secret-that-is-also-long-enough-here
           ADMIN_PASSWORD: ci-password
           DATABASE_URL: "sqlite:///:memory:"
-          ALLOW_INSECURE_SECRETS: "1"
           COOKIE_SECURE: "0"
           MONITOR_HEARTBEAT_SECONDS: "0"
         run: |

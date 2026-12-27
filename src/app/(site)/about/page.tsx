@@ -20,9 +20,7 @@ const skills = [
 export default function About() {
   return (
     <div className="folio interior py-14 md:py-20">
-      <div>
-        <h1 className="site-title">About</h1>
-      </div>
+      <h1 className="site-title">About</h1>
 
       <div className="grid md:grid-cols-2 gap-16">
         <div>
@@ -40,11 +38,9 @@ export default function About() {
           <h2 className="text-2xl font-semibold mb-6">What I work with</h2>
           <ul className="space-y-6">
             {skills.map((skill) => (
-              <li key={skill.name} className="group flex items-start gap-4">
-                <div>
-                  <span className="block font-bold text-foreground">{skill.name}</span>
-                  <span className="text-foreground/75">{skill.detail}</span>
-                </div>
+              <li key={skill.name}>
+                <span className="block font-bold text-foreground">{skill.name}</span>
+                <span className="text-foreground/75">{skill.detail}</span>
               </li>
             ))}
           </ul>

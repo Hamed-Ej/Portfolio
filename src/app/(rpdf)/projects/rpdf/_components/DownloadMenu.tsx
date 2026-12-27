@@ -1,6 +1,15 @@
 "use client";
 
-import { ChevronDown, Download, ExternalLink, FileCode2, FileText, ShieldCheck } from "lucide-react";
+import {
+  ChevronDown,
+  Download,
+  ExternalLink,
+  FileCode2,
+  FileText,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
+import { Fragment } from "react";
 import { Button } from "./ui/button";
 import {
   DropdownMenu,
@@ -17,17 +26,58 @@ import {
   STANDALONE,
 } from "../_lib/release";
 import type { RpdfCopy } from "../_lib/content";
-import { cn } from "@/lib/utils";
 
-export function DownloadMenu({
-  copy,
-  className,
-}: {
-  copy: RpdfCopy;
-  className?: string;
-}) {
+type DownloadLink = {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  meta: string;
+  highlighted?: boolean;
+  metaLtr?: boolean;
+  separated?: boolean;
+};
+
+export function DownloadMenu({ copy }: { copy: RpdfCopy }) {
+  const { downloadMenu } = copy;
+  const links: DownloadLink[] = [
+    {
+      href: INSTALLER.url,
+      icon: Download,
+      title: downloadMenu.installer,
+      meta: downloadMenu.installerMeta,
+      highlighted: true,
+      metaLtr: true,
+    },
+    {
+      href: STANDALONE.url,
+      icon: FileCode2,
+      title: downloadMenu.standalone,
+      meta: downloadMenu.standaloneMeta,
+      metaLtr: true,
+    },
+    {
+      href: CHECKSUMS_URL,
+      icon: ShieldCheck,
+      title: downloadMenu.checksums,
+      meta: downloadMenu.checksumsMeta,
+      separated: true,
+    },
+    {
+      href: RELEASE_NOTES_URL,
+      icon: FileText,
+      title: downloadMenu.notes,
+      meta: downloadMenu.notesMeta,
+    },
+    {
+      href: LATEST_RELEASE_URL,
+      icon: ExternalLink,
+      title: downloadMenu.latest,
+      meta: downloadMenu.latestMeta,
+    },
+  ];
+
   return (
-    <div className={cn("rp-split-btn", className)}>
+    <div className="rp-split-btn w-full sm:w-auto">
       <Button asChild size="lg" className="rp-split-main">
         <a href={INSTALLER.url} target="_blank" rel="noopener noreferrer">
           <Download className="size-[18px]" aria-hidden="true" />
@@ -53,98 +103,37 @@ export function DownloadMenu({
           sideOffset={10}
           className="w-[min(21rem,calc(100vw-1.5rem))] p-2"
         >
-          <DropdownMenuLinkItem
-            href={INSTALLER.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="items-start py-2.5"
-          >
-            <span className="rp-menu-icon rp-menu-icon-accent">
-              <Download className="size-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-medium">{copy.downloadMenu.installer}</span>
-              <span
-                className="rp-download-menu-meta mt-0.5 block text-xs leading-relaxed text-muted-foreground"
-                dir="ltr"
-              >
-                {copy.downloadMenu.installerMeta}
-              </span>
-            </span>
-          </DropdownMenuLinkItem>
-
-          <DropdownMenuLinkItem
-            href={STANDALONE.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="items-start py-2.5"
-          >
-            <span className="rp-menu-icon">
-              <FileCode2 className="size-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-medium">{copy.downloadMenu.standalone}</span>
-              <span
-                className="rp-download-menu-meta mt-0.5 block text-xs leading-relaxed text-muted-foreground"
-                dir="ltr"
-              >
-                {copy.downloadMenu.standaloneMeta}
-              </span>
-            </span>
-          </DropdownMenuLinkItem>
-
-          <DropdownMenuSeparator />
-
-          <DropdownMenuLinkItem
-            href={CHECKSUMS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="items-start py-2.5"
-          >
-            <span className="rp-menu-icon">
-              <ShieldCheck className="size-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-medium">{copy.downloadMenu.checksums}</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                {copy.downloadMenu.checksumsMeta}
-              </span>
-            </span>
-          </DropdownMenuLinkItem>
-
-          <DropdownMenuLinkItem
-            href={RELEASE_NOTES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="items-start py-2.5"
-          >
-            <span className="rp-menu-icon">
-              <FileText className="size-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-medium">{copy.downloadMenu.notes}</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                {copy.downloadMenu.notesMeta}
-              </span>
-            </span>
-          </DropdownMenuLinkItem>
-
-          <DropdownMenuLinkItem
-            href={LATEST_RELEASE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="items-start py-2.5"
-          >
-            <span className="rp-menu-icon">
-              <ExternalLink className="size-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-medium">{copy.downloadMenu.latest}</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                {copy.downloadMenu.latestMeta}
-              </span>
-            </span>
-          </DropdownMenuLinkItem>
+          {links.map((link) => {
+            const Icon = link.icon;
+            return (
+              <Fragment key={link.href}>
+                {link.separated ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuLinkItem
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="items-start py-2.5"
+                >
+                  <span className={link.highlighted ? "rp-menu-icon rp-menu-icon-accent" : "rp-menu-icon"}>
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-medium">{link.title}</span>
+                    <span
+                      className={
+                        link.metaLtr
+                          ? "rp-download-menu-meta mt-0.5 block text-xs leading-relaxed text-muted-foreground"
+                          : "mt-0.5 block text-xs leading-relaxed text-muted-foreground"
+                      }
+                      dir={link.metaLtr ? "ltr" : undefined}
+                    >
+                      {link.meta}
+                    </span>
+                  </span>
+                </DropdownMenuLinkItem>
+              </Fragment>
+            );
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

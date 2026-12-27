@@ -42,17 +42,8 @@ function alignScrollWritesToDevicePixels(instance: Lenis) {
   };
 }
 
-/**
- * Inertial page scrolling for the rPDF landing page.
- *
- * - Wheel, trackpad and keyboard scrolling glide with a subtle ease-out.
- * - Same-page anchor links (nav, footer, skip link) animate to their target
- *   with a distance-aware duration and respect `scroll-margin-top`.
- * - Native touch scrolling is left untouched so mobile momentum stays crisp.
- * - Scrolling pauses while a modal dialog is open and resumes afterwards,
- *   including links clicked inside the mobile navigation sheet.
- * - Disabled entirely when the visitor prefers reduced motion.
- */
+/** Smooth scrolling for the rPDF landing page. Same-page anchors queue behind
+ * open dialogs; Lenis is disabled when reduced motion is preferred. */
 export function SmoothScroll() {
   useEffect(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -154,9 +145,7 @@ export function SmoothScroll() {
       if (lenis || reduceMotion.matches) return;
       lenis = new Lenis({
         lerp: 0.085,
-        smoothWheel: true,
         smoothKeyboard: true,
-        syncTouch: false,
         allowNestedScroll: true,
         autoRaf: true,
       });

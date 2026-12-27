@@ -78,13 +78,8 @@ export function Header({
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const dir = locale === "fa" ? "rtl" : "ltr";
-  const mobileLinks = [
-    copy.nav.links[0],
-    copy.nav.inside,
-    copy.nav.links[1],
-    copy.nav.links[2],
-    copy.nav.links[3],
-  ];
+  const [firstLink, ...otherLinks] = copy.nav.links;
+  const mobileLinks = [firstLink, copy.nav.inside, ...otherLinks];
 
   return (
     <header className="rp-header">
