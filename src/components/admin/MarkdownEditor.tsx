@@ -14,15 +14,71 @@ import {
   Link as LinkIcon,
   List,
   Quote,
+  type LucideIcon,
 } from 'lucide-react';
 
 type EditorMode = 'write' | 'split' | 'preview';
+
+type FormatAction =
+  | { kind: 'prefix'; prefix: string; fallback: string }
+  | { kind: 'wrap'; before: string; after: string; fallback: string };
+
+const FORMAT_CONTROLS: readonly {
+  title: string;
+  ariaLabel: string;
+  icon: LucideIcon;
+  action: FormatAction;
+}[] = [
+  {
+    title: 'Heading',
+    ariaLabel: 'Insert heading',
+    icon: Heading2,
+    action: { kind: 'prefix', prefix: '## ', fallback: 'Heading' },
+  },
+  {
+    title: 'Bold',
+    ariaLabel: 'Bold',
+    icon: Bold,
+    action: { kind: 'wrap', before: '**', after: '**', fallback: 'bold' },
+  },
+  {
+    title: 'Italic',
+    ariaLabel: 'Italic',
+    icon: Italic,
+    action: { kind: 'wrap', before: '*', after: '*', fallback: 'italic' },
+  },
+  {
+    title: 'Inline code',
+    ariaLabel: 'Inline code',
+    icon: Code,
+    action: { kind: 'wrap', before: '`', after: '`', fallback: 'code' },
+  },
+  {
+    title: 'Quote',
+    ariaLabel: 'Blockquote',
+    icon: Quote,
+    action: { kind: 'prefix', prefix: '> ', fallback: 'Quote' },
+  },
+  {
+    title: 'Bullet list',
+    ariaLabel: 'Bullet list',
+    icon: List,
+    action: { kind: 'prefix', prefix: '- ', fallback: 'List item' },
+  },
+  {
+    title: 'Link',
+    ariaLabel: 'Insert link',
+    icon: LinkIcon,
+    action: { kind: 'wrap', before: '[', after: '](https://)', fallback: 'link text' },
+  },
+];
 
 export function MarkdownEditor({
   value,
   onChange,
   uploading,
   uploadImage,
+  onUploadSettled,
   placeholder = 'Write markdown...',
   dir = 'ltr',
 }: {
@@ -30,6 +86,7 @@ export function MarkdownEditor({
   onChange: Dispatch<SetStateAction<string>>;
   uploading: 'cover' | 'inline' | null;
   uploadImage: (file: File) => Promise<string | undefined>;
+  onUploadSettled?: () => void;
   placeholder?: string;
   dir?: 'ltr' | 'rtl';
 }) {
@@ -80,10 +137,14 @@ export function MarkdownEditor({
     const end = taRef.current?.selectionEnd ?? value.length;
     const url = await uploadImage(file);
     if (!url) return;
-    const alt = file.name.replace(/\.[^.]+$/, '').replace(/[\[\]]/g, '') || 'image';
-    const snippet = `![${alt}](${url})`;
-    const caret = taRef.current?.selectionEnd;
-    onChange((current) => insertUploadedImage(current, { value, start, end }, caret, snippet));
+    try {
+      const alt = file.name.replace(/\.[^.]+$/, '').replace(/[\[\]]/g, '') || 'image';
+      const snippet = `![${alt}](${url})`;
+      const caret = taRef.current?.selectionEnd;
+      onChange((current) => insertUploadedImage(current, { value, start, end }, caret, snippet));
+    } finally {
+      onUploadSettled?.();
+    }
   }
 
   const toolBtn =
@@ -91,7 +152,6 @@ export function MarkdownEditor({
 
   return (
     <div className="rounded-[10px] border border-[var(--admin-border)] bg-background overflow-hidden">
-      {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 border-b border-[var(--admin-border)] bg-[var(--admin-surface)]">
         <div
           role="group"
@@ -125,69 +185,25 @@ export function MarkdownEditor({
 
         {mode !== 'preview' ? (
           <div className="flex flex-wrap items-center gap-0.5" role="toolbar" aria-label="Markdown formatting">
-            <button
-              type="button"
-              onClick={() => prefixLine('## ', 'Heading')}
-              className={toolBtn}
-              title="Heading"
-              aria-label="Insert heading"
-            >
-              <Heading2 size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => wrapSelection('**', '**', 'bold')}
-              className={toolBtn}
-              title="Bold"
-              aria-label="Bold"
-            >
-              <Bold size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => wrapSelection('*', '*', 'italic')}
-              className={toolBtn}
-              title="Italic"
-              aria-label="Italic"
-            >
-              <Italic size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => wrapSelection('`', '`', 'code')}
-              className={toolBtn}
-              title="Inline code"
-              aria-label="Inline code"
-            >
-              <Code size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => prefixLine('> ', 'Quote')}
-              className={toolBtn}
-              title="Quote"
-              aria-label="Blockquote"
-            >
-              <Quote size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => prefixLine('- ', 'List item')}
-              className={toolBtn}
-              title="Bullet list"
-              aria-label="Bullet list"
-            >
-              <List size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => wrapSelection('[', '](https://)', 'link text')}
-              className={toolBtn}
-              title="Link"
-              aria-label="Insert link"
-            >
-              <LinkIcon size={15} />
-            </button>
+            {FORMAT_CONTROLS.map((control) => {
+              const Icon = control.icon;
+              return (
+                <button
+                  key={control.title}
+                  type="button"
+                  onClick={() =>
+                    control.action.kind === 'prefix'
+                      ? prefixLine(control.action.prefix, control.action.fallback)
+                      : wrapSelection(control.action.before, control.action.after, control.action.fallback)
+                  }
+                  className={toolBtn}
+                  title={control.title}
+                  aria-label={control.ariaLabel}
+                >
+                  <Icon size={15} />
+                </button>
+              );
+            })}
             <label
               className={`${toolBtn} w-auto px-2 gap-1 text-xs font-medium ml-1 border border-[var(--admin-border)] bg-background focus-within:outline-2 focus-within:outline-offset-2`}
               title="Upload and insert image"
@@ -211,7 +227,6 @@ export function MarkdownEditor({
         ) : null}
       </div>
 
-      {/* Writing / Preview surface */}
       <div className={mode === 'split' ? 'grid xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-[var(--admin-border)]' : ''}>
         {mode !== 'preview' ? (
           <textarea
@@ -249,7 +264,6 @@ export function MarkdownEditor({
         ) : null}
       </div>
 
-      {/* Footer status */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-t border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs text-[var(--admin-faint)]">
         <span>Markdown supported (GFM tables, code fences, links, images)</span>
         <span className="font-mono tabular-nums">

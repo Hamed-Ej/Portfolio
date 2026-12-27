@@ -27,21 +27,10 @@ export function InstagramIcon({ size = 18, className }: { size?: number; classNa
       <rect x="3.5" y="3.5" width="17" height="17" />
       <circle cx="12" cy="12" r="4.2" />
       <circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" stroke="none" />
-      <path d="M8 12h8" opacity="0" />
     </svg>
   );
 }
 
-export function XIcon({ size = 18, className }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" aria-hidden className={className}>
-      <path d="M4 4L20 20" />
-      <path d="M20 4L4 20" />
-    </svg>
-  );
-}
-
-// Alternative filled X for more recognition (use if stroke X too minimal)
 export function XFilledIcon({ size = 18, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
@@ -49,10 +38,3 @@ export function XFilledIcon({ size = 18, className }: { size?: number; className
     </svg>
   );
 }
-
-export const socialMeta = {
-  github: { label: "GitHub", Icon: GithubIcon },
-  telegram: { label: "Telegram", Icon: TelegramIcon },
-  instagram: { label: "Instagram", Icon: InstagramIcon },
-  x: { label: "X", Icon: XFilledIcon },
-} as const;

@@ -18,6 +18,7 @@ import {
   PageHeader,
   Panel,
   SegmentedBar,
+  SegmentedControl,
   btnGhost,
   btnPrimary,
   btnSecondary,
@@ -26,6 +27,7 @@ import {
   formatDateTime,
   getCsrf,
 } from '@/components/admin/ui';
+import { uploadAdminImage } from '@/components/admin/api';
 import { useLiveDashboard } from '@/components/admin/useDashboard';
 
 interface UploadItem {
@@ -71,7 +73,7 @@ export default function AdminSite() {
     setUploadsLoading(true);
     setUploadsFailed(false);
     try {
-      const res = await fetch('/api/admin/uploads', { credentials: 'include', signal });
+      const res = await fetch('/api/admin/uploads', { signal });
       if (signal.aborted) return;
       if (res.status === 401) {
         router.replace('/admin/login');
@@ -102,21 +104,13 @@ export default function AdminSite() {
     setDragActive(false);
     setNotice(null);
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'X-CSRF-Token': getCsrf() },
-        body: fd,
-      });
-      if (res.status === 401) {
-        router.replace('/admin/login');
-        return;
-      }
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Upload failed.');
+      const result = await uploadAdminImage(file);
+      if (!result.ok) {
+        if (result.unauthorized) {
+          router.replace('/admin/login');
+          return;
+        }
+        throw new Error(result.error);
       }
       setNotice({ tone: 'ok', text: `Uploaded "${file.name}".` });
       void refresh();
@@ -147,7 +141,6 @@ export default function AdminSite() {
     try {
       const res = await fetch(`/api/admin/uploads/${encodeURIComponent(item.name)}`, {
         method: 'DELETE',
-        credentials: 'include',
         headers: { 'X-CSRF-Token': getCsrf() },
       });
       if (res.status === 401) {
@@ -225,13 +218,13 @@ export default function AdminSite() {
       {dash && server && site ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
           <Panel title="Content" id="content-info">
-            <InfoRow label="Posts total" mono>{site.posts_total}</InfoRow>
-            <InfoRow label="Published" mono>{site.posts_published}</InfoRow>
-            <InfoRow label="Drafts" mono>{site.posts_draft}</InfoRow>
-            <InfoRow label="With cover image" mono>
+            <InfoRow label="Posts total">{site.posts_total}</InfoRow>
+            <InfoRow label="Published">{site.posts_published}</InfoRow>
+            <InfoRow label="Drafts">{site.posts_draft}</InfoRow>
+            <InfoRow label="With cover image">
               {site.posts_with_cover} / {site.posts_total}
             </InfoRow>
-            <InfoRow label="Markdown length" mono>
+            <InfoRow label="Markdown length">
               {site.content_chars.toLocaleString()} chars
             </InfoRow>
             <div className="pt-4 mt-2 border-t border-[var(--admin-border)]">
@@ -247,16 +240,16 @@ export default function AdminSite() {
           </Panel>
 
           <Panel title="Database & storage" id="storage-info">
-            <InfoRow label="Engine" mono>{server.database.engine}</InfoRow>
-            <InfoRow label="File" mono>{server.database.file ?? '—'}</InfoRow>
-            <InfoRow label="Database size" mono>{formatBytes(server.database.size_bytes)}</InfoRow>
-            <InfoRow label="Uploads" mono>
+            <InfoRow label="Engine">{server.database.engine}</InfoRow>
+            <InfoRow label="File">{server.database.file ?? '—'}</InfoRow>
+            <InfoRow label="Database size">{formatBytes(server.database.size_bytes)}</InfoRow>
+            <InfoRow label="Uploads">
               {site.uploads_count === null ? 'Unavailable' : `${site.uploads_count} files (${formatBytes(site.uploads_bytes)})`}
             </InfoRow>
-            <InfoRow label="Unused storage" mono>
+            <InfoRow label="Unused storage">
               {unused ? `${unused.length} files (${formatBytes(unusedBytes)})` : '—'}
             </InfoRow>
-            <InfoRow label="Snapshot" mono>{formatDateTime(dash.generated_at)}</InfoRow>
+            <InfoRow label="Snapshot">{formatDateTime(dash.generated_at)}</InfoRow>
           </Panel>
 
           <Panel title="Quick links">
@@ -282,39 +275,22 @@ export default function AdminSite() {
         </div>
       ) : null}
 
-      {/* Uploads library */}
       <Panel
         title="Uploads library"
         id="uploads-manager"
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="group"
-              aria-label="Filter uploads"
-              className="inline-flex rounded-[7px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5"
-            >
-              {(
-                [
-                  { key: 'all', label: `All ${currentUploads?.length ?? '—'}` },
-                  { key: 'used', label: `Used ${usedCount ?? '—'}` },
-                  { key: 'unused', label: `Unused ${unused?.length ?? '—'}` },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  aria-pressed={uploadFilter === tab.key}
-                  onClick={() => setUploadFilter(tab.key)}
-                  className={`rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    uploadFilter === tab.key
-                      ? 'bg-background text-foreground border border-[var(--admin-border)]'
-                      : 'text-[var(--admin-muted)] hover:text-foreground border border-transparent'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl<UploadFilter>
+              label="Filter uploads"
+              value={uploadFilter}
+              onChange={setUploadFilter}
+              size="sm"
+              options={[
+                { value: 'all', label: `All ${currentUploads?.length ?? '—'}` },
+                { value: 'used', label: `Used ${usedCount ?? '—'}` },
+                { value: 'unused', label: `Unused ${unused?.length ?? '—'}` },
+              ]}
+            />
             <label className={`${btnPrimary} py-1.5 text-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--signal)] has-disabled:opacity-50`}>
               <Upload size={14} aria-hidden="true" />
               <span>{uploading ? 'Uploading...' : 'Upload'}</span>
@@ -322,6 +298,7 @@ export default function AdminSite() {
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif"
                 className="sr-only"
+                aria-label="Upload image"
                 disabled={uploading}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -333,7 +310,6 @@ export default function AdminSite() {
           </div>
         }
       >
-        {/* Drag and drop zone */}
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -343,7 +319,6 @@ export default function AdminSite() {
           onDrop={(e) => {
             e.preventDefault();
             setDragActive(false);
-            if (uploading) return;
             const file = e.dataTransfer.files?.[0];
             if (file) handleUpload(file);
           }}
@@ -453,8 +428,6 @@ export default function AdminSite() {
                       )}
                     </button>
                     <ConfirmDeleteButton
-                      compact
-                      label="Delete"
                       confirmLabel={u.used_in.length > 0 ? 'Delete anyway' : 'Confirm'}
                       disabled={deletingNames.includes(u.name)}
                       onConfirm={() => removeUpload(u)}

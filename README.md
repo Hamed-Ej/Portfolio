@@ -29,7 +29,7 @@ service in the same repo.
 | --- | --- | --- |
 | Frontend | Next.js 16.5 (App Router, Turbopack), React 19, Tailwind CSS v4, next-themes | port `3000` |
 | Backend | Flask 3.1, SQLAlchemy 2 + SQLite, PyJWT, argon2, markdown + bleach | port `5000` |
-| Blog rendering | Markdown stored in SQLite (`content_md`), rendered with react-markdown + remark-gfm + rehype-highlight; English/Farsi with RTL detection | frontend |
+| Blog rendering | Markdown stored in SQLite (`content_md`), rendered to sanitized HTML by Flask (markdown + bleach); the admin editor previews with react-markdown + remark-gfm + rehype-highlight; English/Farsi with RTL detection | backend + frontend |
 | Hosting | One Freestyle VM (Ubuntu 24.04), two unprivileged systemd services, TLS at the Freestyle edge | — |
 | CI | GitHub Actions: lint, typecheck, build, API smoke test | — |
 
@@ -128,8 +128,9 @@ npm run dev
 | <http://localhost:5000/readyz> | Flask readiness, including a database read |
 
 `npm run dev` creates `AGENTS.md` / `CLAUDE.md` and may touch `.next/`; both are expected. If the
-API is not running, pages still render — `src/lib/*.ts` falls back to empty post lists and a static
-project list instead of throwing.
+API is not running, the projects page falls back to a static project list and `fetchAllSlugs`
+returns `[]`, while the blog pages show an error with a retry button instead of pretending the blog
+is empty.
 
 ### 3. Database
 
@@ -160,7 +161,7 @@ Copy `.env.example` → `.env`. The backend reads `.env` from the current workin
 | `LOGIN_WINDOW_MINUTES` | `15` | backend | failed-login window |
 | `LOGIN_MAX_PER_USER` | `10` | backend | failed attempts per username per window → `429` |
 | `LOGIN_MAX_PER_IP` | `50` | backend | global cap per window (see note below) |
-| `ALLOW_INSECURE_SECRETS` | `0` | backend | `1` skips the secret check and the secure-cookie default. **Local dev/CI only** |
+| `ALLOW_INSECURE_SECRETS` | `0` | backend | `1` skips the startup check for strong `SECRET_KEY` / `JWT_SECRET`. Does not change cookie flags (use `COOKIE_SECURE=0` for local HTTP). **Local dev/CI only** |
 | `BACKEND_URL` | `http://localhost:5000` | frontend | rewrite target for `/api/*` and `/uploads/*`; baked at **build** time |
 | `NEXT_PUBLIC_SITE_URL` | `https://ejbari.me` | frontend | canonical URLs in metadata/sitemap; baked at build time |
 

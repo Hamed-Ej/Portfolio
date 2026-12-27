@@ -4,7 +4,7 @@ import markdown
 from bleach.sanitizer import Cleaner
 from bleach._vendor.html5lib.filters.base import Filter
 from ..extensions import db
-from ..models import Post
+from ..models import Post, iso_utc
 
 blog_bp = Blueprint("blog_bp", __name__)
 
@@ -52,7 +52,6 @@ def excerpt_from_md(md_text: str, max_len=160):
 
 @blog_bp.route("/posts", methods=["GET"])
 def list_posts():
-    # public: only published, ordered published_at desc
     q = Post.query.filter_by(status="published").order_by(Post.published_at.desc(), Post.id.desc())
     try:
         limit = int(request.args.get("limit", 50))
@@ -77,4 +76,4 @@ def get_post(slug):
 @blog_bp.route("/posts-all-slugs", methods=["GET"])
 def all_slugs():
     posts = Post.query.filter_by(status="published").all()
-    return jsonify([{"slug": p.slug, "updated_at": p.updated_at.isoformat() if p.updated_at else None} for p in posts])
+    return jsonify([{"slug": p.slug, "updated_at": iso_utc(p.updated_at)} for p in posts])

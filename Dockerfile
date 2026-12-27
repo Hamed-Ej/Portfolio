@@ -12,7 +12,6 @@ COPY . .
 # BACKEND_URL is baked into the rewrites at build time (next.config.ts), so it
 # must be a build arg — a runtime `environment:` value in compose is too late.
 ARG BACKEND_URL=http://localhost:5000
-ENV BACKEND_URL=${BACKEND_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 

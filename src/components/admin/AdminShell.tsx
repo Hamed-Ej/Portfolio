@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -57,7 +57,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const snapshot = useDashboardSnapshot();
-  const { data, failed, poll } = snapshot;
+  const { data, failed } = snapshot;
   const user = data?.user ?? 'admin';
   const counts: NavCounts | null = data && !failed ? {
     drafts: data.site.posts_draft,
@@ -66,17 +66,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutState, setLogoutState] = useState<'idle' | 'pending' | 'failed'>('idle');
 
-  useEffect(() => {
-    setMobileOpen(false);
-    poll();
-  }, [pathname, poll]);
-
   async function logout() {
     setLogoutState('pending');
     try {
       const response = await fetch('/api/admin/logout', {
         method: 'POST',
-        credentials: 'include',
         headers: { 'X-CSRF-Token': getCsrf() },
       });
       if (!response.ok || (await response.json()).ok !== true) throw new Error('Sign out failed');
@@ -138,7 +132,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div data-admin-shell="" className="min-h-screen flex bg-background text-foreground">
-      {/* Desktop sidebar */}
       <aside className="hidden md:flex md:flex-col w-60 shrink-0 border-r border-[var(--admin-border)] bg-[var(--admin-surface)] sticky top-0 h-screen">
         <div className="flex items-center justify-between gap-3 px-4 h-16 border-b border-[var(--admin-border)]">
           <Link href="/admin" className="flex items-center gap-2.5 min-w-0 group">
@@ -200,9 +193,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Mobile header */}
         <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-3 h-14 px-4 border-b border-[var(--admin-border)] bg-background">
           <Link href="/admin" className="flex items-center gap-2 min-w-0">
             <Logo size={22} />
@@ -223,7 +214,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {/* Mobile expandable menu */}
         {mobileOpen ? (
           <nav
             aria-label="Admin"
@@ -260,7 +250,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </nav>
         ) : null}
 
-        {/* Mobile quick tab bar */}
         <nav
           aria-label="Admin sections"
           className="md:hidden flex gap-1.5 overflow-x-auto px-4 py-2.5 border-b border-[var(--admin-border)] bg-background"

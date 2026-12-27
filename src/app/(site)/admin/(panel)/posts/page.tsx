@@ -21,6 +21,7 @@ import {
   LangBadge,
   Notice,
   PageHeader,
+  SegmentedControl,
   StatusBadge,
   btnGhost,
   btnPrimary,
@@ -29,6 +30,7 @@ import {
   getCsrf,
   inputCls,
 } from '@/components/admin/ui';
+import { patchPostStatus } from '@/components/admin/api';
 import { invalidateDashboard } from '@/components/admin/useDashboard';
 import type { Post } from '@/lib/blog';
 import { slugify } from '@/lib/utils';
@@ -54,7 +56,7 @@ export default function AdminPosts() {
     setLoading(true);
     setLoadFailed(false);
     try {
-      const res = await fetch('/api/admin/posts', { credentials: 'include', signal });
+      const res = await fetch('/api/admin/posts', { signal });
       if (signal?.aborted) return;
       if (res.status === 401) {
         router.replace('/admin/login');
@@ -96,7 +98,6 @@ export default function AdminPosts() {
     return runAction(post.id, async () => {
       const res = await fetch(`/api/admin/posts/${post.id}`, {
         method: 'DELETE',
-        credentials: 'include',
         headers: { 'X-CSRF-Token': getCsrf() },
       });
       if (res.status === 401) {
@@ -113,20 +114,16 @@ export default function AdminPosts() {
   function toggleStatus(p: Post) {
     const next = p.status === 'published' ? 'draft' : 'published';
     return runAction(p.id, async () => {
-      const res = await fetch(`/api/admin/posts/${p.id}/status`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
-        body: JSON.stringify({ status: next }),
-      });
-      if (res.status === 401) {
-        router.replace('/admin/login');
-        return;
+      const result = await patchPostStatus(p.id, next);
+      if (!result.ok) {
+        if (result.unauthorized) {
+          router.replace('/admin/login');
+          return;
+        }
+        throw new Error('Status update failed.');
       }
-      if (!res.ok) throw new Error('Status update failed.');
       invalidateDashboard();
-      const updated = (await res.json()) as Post;
-      if (updated?.status !== next) throw new Error('Status update failed.');
+      const updated = result.post;
       setPosts((prev) =>
         prev?.map((row) =>
           row.id === p.id
@@ -143,7 +140,7 @@ export default function AdminPosts() {
 
   function duplicatePost(p: Post) {
     return runAction(p.id, async () => {
-      const detailRes = await fetch(`/api/admin/posts/${p.id}`, { credentials: 'include' });
+      const detailRes = await fetch(`/api/admin/posts/${p.id}`);
       if (detailRes.status === 401) {
         router.replace('/admin/login');
         return;
@@ -163,7 +160,6 @@ export default function AdminPosts() {
       };
       const createRes = await fetch('/api/admin/posts', {
         method: 'POST',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
         body: JSON.stringify(payload),
       });
@@ -265,7 +261,6 @@ export default function AdminPosts() {
         </div>
       ) : null}
 
-      {/* Filter & sort controls */}
       <div className="flex flex-col lg:flex-row lg:items-end gap-3 mb-5">
         <div className="flex-1 min-w-0">
           <label htmlFor="posts-search" className="block text-xs font-medium text-[var(--admin-muted)] mb-1.5">
@@ -291,64 +286,30 @@ export default function AdminPosts() {
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <span className="block text-xs font-medium text-[var(--admin-muted)] mb-1.5">Status</span>
-            <div
-              role="group"
-              aria-label="Filter by status"
-              className="inline-flex rounded-[7px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5"
-            >
-              {(
-                [
-                  { key: 'all', label: `All ${currentPosts?.length ?? '—'}` },
-                  { key: 'published', label: `Live ${publishedCount ?? '—'}` },
-                  { key: 'draft', label: `Drafts ${draftCount ?? '—'}` },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  aria-pressed={statusFilter === tab.key}
-                  onClick={() => setStatusFilter(tab.key)}
-                  className={`rounded-[5px] px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    statusFilter === tab.key
-                      ? 'bg-background text-foreground border border-[var(--admin-border)]'
-                      : 'text-[var(--admin-muted)] hover:text-foreground border border-transparent'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl<StatusFilter>
+              label="Filter by status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: 'all', label: `All ${currentPosts?.length ?? '—'}` },
+                { value: 'published', label: `Live ${publishedCount ?? '—'}` },
+                { value: 'draft', label: `Drafts ${draftCount ?? '—'}` },
+              ]}
+            />
           </div>
 
           <div>
             <span className="block text-xs font-medium text-[var(--admin-muted)] mb-1.5">Language</span>
-            <div
-              role="group"
-              aria-label="Filter by language"
-              className="inline-flex rounded-[7px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5"
-            >
-              {(
-                [
-                  { key: 'all', label: 'All' },
-                  { key: 'en', label: `EN ${enCount ?? '—'}` },
-                  { key: 'fa', label: `FA ${faCount ?? '—'}` },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  aria-pressed={langFilter === tab.key}
-                  onClick={() => setLangFilter(tab.key)}
-                  className={`rounded-[5px] px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    langFilter === tab.key
-                      ? 'bg-background text-foreground border border-[var(--admin-border)]'
-                      : 'text-[var(--admin-muted)] hover:text-foreground border border-transparent'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl<LangFilter>
+              label="Filter by language"
+              value={langFilter}
+              onChange={setLangFilter}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'en', label: `EN ${enCount ?? '—'}` },
+                { value: 'fa', label: `FA ${faCount ?? '—'}` },
+              ]}
+            />
           </div>
 
           <div>
@@ -528,9 +489,7 @@ export default function AdminPosts() {
                     </button>
 
                     <ConfirmDeleteButton
-                      compact
                       disabled={isBusy}
-                      label="Delete"
                       confirmLabel="Delete"
                       onConfirm={() => deletePost(p)}
                     />

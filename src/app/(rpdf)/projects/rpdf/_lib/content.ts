@@ -1,9 +1,12 @@
-import { INSTALLER, RELEASE_NOTES_URL, STANDALONE, VERSION } from "./release";
+import * as release from "./release";
+import { INSTALLER, STANDALONE, VERSION } from "./release";
+import { SHORTCUT_COUNT } from "./shortcuts";
 
 const persianMb = (size: string) =>
   size.split(" ")[0].replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 const installerMbFa = persianMb(INSTALLER.size);
 const standaloneMbFa = persianMb(STANDALONE.size);
+const shortcutCountFa = SHORTCUT_COUNT.toLocaleString("fa-IR");
 
 export type Locale = "en" | "fa";
 
@@ -58,7 +61,6 @@ type DeepDiveText = {
 
 export type RpdfCopy = {
   meta: {
-    localeLabel: string;
     switchLabel: string;
     themeLabel: string;
     openMenu: string;
@@ -257,20 +259,16 @@ export type RpdfCopy = {
   };
 };
 
-const SHARED = {
-  repo: "https://github.com/Hamed-Ej/rpdf",
-  issues: "https://github.com/Hamed-Ej/rpdf/issues",
-  releases: "https://github.com/Hamed-Ej/rpdf/releases",
-  readme: "https://github.com/Hamed-Ej/rpdf#readme",
-  design: "https://github.com/Hamed-Ej/rpdf/blob/master/DESIGN.md",
-  license: "https://github.com/Hamed-Ej/rpdf/blob/master/LICENSE",
-  releaseNotes: RELEASE_NOTES_URL,
-  latest: "https://github.com/Hamed-Ej/rpdf/releases/latest",
-} as const;
+const TECH: TechItem[] = [
+  { label: "Rust 2024" },
+  { label: "GPUI 0.3", href: "https://gpui.rs" },
+  { label: "hayro", href: "https://github.com/LaurenzV/hayro" },
+  { label: "Geist" },
+  { label: "Inno Setup 6", href: "https://jrsoftware.org/isinfo.php" },
+];
 
 export const en: RpdfCopy = {
   meta: {
-    localeLabel: "Language",
     switchLabel: "Switch language",
     themeLabel: "Toggle light and dark theme",
     openMenu: "Open menu",
@@ -340,7 +338,7 @@ export const en: RpdfCopy = {
       "rPDF theme preview picker open over the reader in the light interface.",
     galleryLightAlt:
       "rPDF reading a PDF in its light theme, with the tab bar, compact toolbar, and page thumbnail sidebar visible.",
-    screenshotRegionLabel: "rPDF screenshot. Scroll horizontally to pan on small screens.",
+    screenshotRegionLabel: "rPDF application screenshot. Use View full size to inspect details.",
     stampNumber: "0",
     stampLabel: "WebViews",
     stageCaption: "rPDF displaying the QOI specification in its dark interface.",
@@ -371,7 +369,7 @@ export const en: RpdfCopy = {
     "Community themes",
     "No WebView",
     "No bundled Chromium",
-    "29 keyboard shortcuts",
+    `${SHORTCUT_COUNT} keyboard shortcuts`,
   ],
   statsLabel: "rPDF in numbers",
   stats: [
@@ -536,13 +534,7 @@ export const en: RpdfCopy = {
     titleAccent: "works.",
     body: "A look at the implementation behind rPDF. No synthetic benchmark claims or unsupported performance figures.",
     builtWith: "Built with",
-    tech: [
-      { label: "Rust 2024" },
-      { label: "GPUI 0.3", href: "https://gpui.rs" },
-      { label: "hayro", href: "https://github.com/LaurenzV/hayro" },
-      { label: "Geist" },
-      { label: "Inno Setup 6", href: "https://jrsoftware.org/isinfo.php" },
-    ],
+    tech: TECH,
     items: [
       {
         title: "Background rendering",
@@ -570,11 +562,11 @@ export const en: RpdfCopy = {
     eyebrow: "Keyboard shortcuts",
     titleTop: "Keyboard",
     titleAccent: "shortcuts.",
-    body: `Browse all 32 shortcuts available in rPDF v${VERSION}. Search by action or key, or filter by category.`,
+    body: `Browse all ${SHORTCUT_COUNT} shortcuts available in rPDF v${VERSION}. Search by action or key, or filter by category.`,
     searchLabel: "Search shortcuts",
     searchPlaceholder: "Search by action or key...",
     filterLabel: "Filter shortcuts by group",
-    total: "32 shortcuts",
+    total: `${SHORTCUT_COUNT} shortcuts`,
     showingTemplate: "Showing {visible} of {total}",
     badge: `Complete shortcut reference · v${VERSION}`,
     emptyTitle: "No matching shortcuts.",
@@ -676,12 +668,12 @@ export const en: RpdfCopy = {
     primary: "View source code",
     secondary: "Report an issue",
     links: [
-      { label: "GitHub repository", href: SHARED.repo, external: true },
-      { label: "Issue tracker", href: SHARED.issues, external: true },
-      { label: "Releases", href: SHARED.releases, external: true },
-      { label: "README", href: SHARED.readme, external: true },
-      { label: "Design system", href: SHARED.design, external: true },
-      { label: "Release notes", href: SHARED.releaseNotes, external: true },
+      { label: "GitHub repository", href: release.REPO_URL, external: true },
+      { label: "Issue tracker", href: release.ISSUES_URL, external: true },
+      { label: "Releases", href: release.RELEASES_URL, external: true },
+      { label: "README", href: release.README_URL, external: true },
+      { label: "Design system", href: release.DESIGN_URL, external: true },
+      { label: "Release notes", href: release.RELEASE_NOTES_URL, external: true },
     ],
   },
   footer: {
@@ -699,18 +691,18 @@ export const en: RpdfCopy = {
       {
         title: "Project",
         links: [
-          { label: "GitHub", href: SHARED.repo, external: true },
-          { label: "Releases", href: SHARED.releases, external: true },
-          { label: "Issues", href: SHARED.issues, external: true },
-          { label: "License", href: SHARED.license, external: true },
+          { label: "GitHub", href: release.REPO_URL, external: true },
+          { label: "Releases", href: release.RELEASES_URL, external: true },
+          { label: "Issues", href: release.ISSUES_URL, external: true },
+          { label: "License", href: release.LICENSE_URL, external: true },
         ],
       },
       {
         title: "Resources",
         links: [
-          { label: "README", href: SHARED.readme, external: true },
-          { label: "Design system", href: SHARED.design, external: true },
-          { label: "Release notes", href: SHARED.releaseNotes, external: true },
+          { label: "README", href: release.README_URL, external: true },
+          { label: "Design system", href: release.DESIGN_URL, external: true },
+          { label: "Release notes", href: release.RELEASE_NOTES_URL, external: true },
         ],
       },
     ],
@@ -724,7 +716,6 @@ export const en: RpdfCopy = {
 
 export const fa: RpdfCopy = {
   meta: {
-    localeLabel: "زبان",
     switchLabel: "تغییر زبان",
     themeLabel: "تغییر پوسته روشن و تاریک",
     openMenu: "باز کردن منو",
@@ -796,7 +787,7 @@ export const fa: RpdfCopy = {
     galleryThemeAlt: "انتخاب‌گر پیش‌نمایش پوسته rPDF که روی محیط مطالعه در رابط روشن باز شده است.",
     galleryLightAlt: "نمایی از rPDF هنگام مطالعه سند با پوسته روشن، نوار زبانه، نوار ابزار فشرده و نوار کناری بندانگشتی.",
     screenshotRegionLabel:
-      "تصویر rPDF. برای جابه‌جایی در صفحه‌های کوچک، افقی اسکرول کنید.",
+      "تصویر نرم‌افزار rPDF. برای مشاهده جزئیات، گزینه مشاهده تصویر در اندازه اصلی را انتخاب کنید.",
     stampNumber: "۰",
     stampLabel: "WebView",
     stageCaption: "rPDF در حال نمایش سند QOI در رابط تیره.",
@@ -827,7 +818,7 @@ export const fa: RpdfCopy = {
     "پوسته‌های اجتماعی",
     "بدون WebView",
     "بدون Chromium همراه",
-    "۲۹ میانبر صفحه‌کلید",
+    `${shortcutCountFa} میانبر صفحه‌کلید`,
   ],
   statsLabel: "آمار محصول rPDF",
   stats: [
@@ -992,13 +983,7 @@ export const fa: RpdfCopy = {
     titleAccent: "rPDF.",
     body: "نگاهی به نحوه پیاده‌سازی rPDF؛ بدون آمار ساختگی و ادعاهای تأییدنشده.",
     builtWith: "فناوری‌ها",
-    tech: [
-      { label: "Rust 2024" },
-      { label: "GPUI 0.3", href: "https://gpui.rs" },
-      { label: "hayro", href: "https://github.com/LaurenzV/hayro" },
-      { label: "Geist" },
-      { label: "Inno Setup 6", href: "https://jrsoftware.org/isinfo.php" },
-    ],
+    tech: TECH,
     items: [
       {
         title: "پردازش خارج از رشته رابط کاربری",
@@ -1026,11 +1011,11 @@ export const fa: RpdfCopy = {
     eyebrow: "میانبرهای صفحه‌کلید",
     titleTop: "فهرست کامل",
     titleAccent: "میانبرها.",
-    body: `تمام ۳۲ میانبر نسخه ${VERSION} را مشاهده کنید. می‌توانید بر اساس نام عملیات یا کلید میانبر جست‌وجو کنید و میانبرها را بر اساس دسته‌بندی فیلتر کنید.`,
+    body: `تمام ${shortcutCountFa} میانبر نسخه ${VERSION} را مشاهده کنید. می‌توانید بر اساس نام عملیات یا کلید میانبر جست‌وجو کنید و میانبرها را بر اساس دسته‌بندی فیلتر کنید.`,
     searchLabel: "جست‌وجو در میانبرها",
     searchPlaceholder: "نام عملیات یا کلید میانبر را وارد کنید...",
     filterLabel: "فیلتر میانبرها بر اساس دسته‌بندی",
-    total: "۳۲ میانبر",
+    total: `${shortcutCountFa} میانبر`,
     showingTemplate: "نمایش {visible} مورد از {total} میانبر",
     badge: `فهرست کامل · نسخه ${VERSION}`,
     emptyTitle: "میانبری با این مشخصات پیدا نشد.",
@@ -1134,12 +1119,12 @@ export const fa: RpdfCopy = {
     primary: "مشاهده کد منبع",
     secondary: "گزارش مشکل",
     links: [
-      { label: "مخزن گیت‌هاب", href: SHARED.repo, external: true },
-      { label: "گزارش مشکلات", href: SHARED.issues, external: true },
-      { label: "نسخه‌های منتشرشده", href: SHARED.releases, external: true },
-      { label: "راهنمای پروژه", href: SHARED.readme, external: true },
-      { label: "سیستم طراحی", href: SHARED.design, external: true },
-      { label: "یادداشت‌های انتشار", href: SHARED.releaseNotes, external: true },
+      { label: "مخزن گیت‌هاب", href: release.REPO_URL, external: true },
+      { label: "گزارش مشکلات", href: release.ISSUES_URL, external: true },
+      { label: "نسخه‌های منتشرشده", href: release.RELEASES_URL, external: true },
+      { label: "راهنمای پروژه", href: release.README_URL, external: true },
+      { label: "سیستم طراحی", href: release.DESIGN_URL, external: true },
+      { label: "یادداشت‌های انتشار", href: release.RELEASE_NOTES_URL, external: true },
     ],
   },
   footer: {
@@ -1157,18 +1142,18 @@ export const fa: RpdfCopy = {
       {
         title: "پروژه",
         links: [
-          { label: "گیت‌هاب", href: SHARED.repo, external: true },
-          { label: "نسخه‌های منتشرشده", href: SHARED.releases, external: true },
-          { label: "مشکلات", href: SHARED.issues, external: true },
-          { label: "مجوز", href: SHARED.license, external: true },
+          { label: "گیت‌هاب", href: release.REPO_URL, external: true },
+          { label: "نسخه‌های منتشرشده", href: release.RELEASES_URL, external: true },
+          { label: "مشکلات", href: release.ISSUES_URL, external: true },
+          { label: "مجوز", href: release.LICENSE_URL, external: true },
         ],
       },
       {
         title: "منابع",
         links: [
-          { label: "راهنمای پروژه", href: SHARED.readme, external: true },
-          { label: "سیستم طراحی", href: SHARED.design, external: true },
-          { label: "یادداشت‌های انتشار", href: SHARED.releaseNotes, external: true },
+          { label: "راهنمای پروژه", href: release.README_URL, external: true },
+          { label: "سیستم طراحی", href: release.DESIGN_URL, external: true },
+          { label: "یادداشت‌های انتشار", href: release.RELEASE_NOTES_URL, external: true },
         ],
       },
     ],

@@ -8,12 +8,13 @@ from flask import Blueprint, request, jsonify, current_app, g
 from datetime import datetime, timedelta, timezone
 from slugify import slugify
 from sqlalchemy import func
+from sqlalchemy.engine import make_url
 import secrets
 from pathlib import Path
 from werkzeug.utils import secure_filename
 from ..extensions import db
 from ..models import BootEvent, Downtime, MetricSample, Post, ServerState, iso_utc
-from ..monitor import touch
+from ..monitor import touch, read_network_bytes
 from ..auth import (
     require_admin,
     create_token,
@@ -22,6 +23,7 @@ from ..auth import (
     clear_auth_cookies,
     revoke_token,
     token_from_request,
+    _jwt_secret,
     DUMMY_HASH,
 )
 from ..throttle import client_ip, retry_after, record_failure, clear_failures
@@ -34,10 +36,6 @@ admin_bp = Blueprint("admin_bp", __name__)
 ALLOWED_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 
 MAX_PASSWORD_LEN = 512
-
-
-def _jwt_secret():
-    return current_app.config.get("JWT_SECRET") or current_app.config["SECRET_KEY"]
 
 
 def _json_obj():
@@ -83,9 +81,7 @@ def login():
 
     clear_failures(ip, username)
     token = create_token(username, _jwt_secret())
-    resp = jsonify({"ok": True, "user": username})
-    set_auth_cookies(resp, token)
-    return resp
+    return set_auth_cookies(jsonify({"ok": True, "user": username}), token)
 
 
 @admin_bp.route("/logout", methods=["POST"])
@@ -95,9 +91,7 @@ def logout():
         # Allow the browser to drop the cookie even after the token expired,
         # but add a revocation row so a stolen token cannot be replayed.
         revoke_token(token, _jwt_secret())
-    resp = jsonify({"ok": True})
-    clear_auth_cookies(resp)
-    return resp
+    return clear_auth_cookies(jsonify({"ok": True}))
 
 
 @admin_bp.route("/me", methods=["GET"])
@@ -154,20 +148,8 @@ def _cpu_times():
 
 
 def _net_counters():
-    """Cumulative rx/tx bytes across non-loopback interfaces; None elsewhere."""
-    try:
-        rx = tx = 0
-        with open("/proc/net/dev", encoding="utf-8") as fh:
-            for line in fh.readlines()[2:]:
-                iface, _, rest = line.partition(":")
-                if iface.strip() == "lo":
-                    continue
-                cols = rest.split()
-                rx += int(cols[0])
-                tx += int(cols[8])
-        return {"rx_bytes": rx, "tx_bytes": tx}
-    except Exception:
-        return None
+    net = read_network_bytes()
+    return {"rx_bytes": net[0], "tx_bytes": net[1]} if net is not None else None
 
 
 def _system_uptime_seconds():
@@ -263,8 +245,7 @@ def _db_info():
     engine = uri.split(":", 1)[0] if ":" in uri else uri
     if not uri.startswith("sqlite:///"):
         return {"engine": engine, "file": None, "size_bytes": None}
-    rel = uri[len("sqlite:///"):]
-    db_path = Path(rel if uri.startswith("sqlite:////") else "/" + rel) if rel.startswith("/") else Path(rel)
+    db_path = Path(make_url(uri).database)
     size = 0
     found = False
     for candidate in (db_path, Path(str(db_path) + "-wal"), Path(str(db_path) + "-shm")):
@@ -462,10 +443,10 @@ def dashboard():
 def _downsample(samples, max_points=120):
     if len(samples) <= max_points:
         return [s.to_dict() for s in samples]
-    step = len(samples) / max_points
+    n = len(samples)
     out = []
     for i in range(max_points):
-        chunk = samples[int(i * step) : int((i + 1) * step)] or [samples[min(int(i * step), len(samples) - 1)]]
+        chunk = samples[i * n // max_points : (i + 1) * n // max_points]
         def _avg(attr):
             vals = [getattr(x, attr) for x in chunk if getattr(x, attr) is not None]
             return round(sum(vals) / len(vals), 2) if vals else None
@@ -525,11 +506,7 @@ def _clean_cover(value) -> str | None:
     if not isinstance(value, str):
         return None
     cover = value.strip()
-    if not cover:
-        return None
-    if cover.startswith("/") and not cover.startswith("//"):
-        return cover[:500]
-    if cover.startswith("http://") or cover.startswith("https://"):
+    if (cover.startswith("/") and not cover.startswith("//")) or cover.startswith(("http://", "https://")):
         return cover[:500]
     return None
 
@@ -554,9 +531,8 @@ def _validate_payload(data):
     raw_slug, err = _str_field(data, "slug", default="")
     if err:
         return None, err
-    raw_slug = raw_slug.strip()
-    slug = slugify(raw_slug) if raw_slug else slugify(title)
-    if not slug or len(slug) < 3:
+    slug = slugify(raw_slug.strip() or title)
+    if not slug or not 3 <= len(slug) <= 80:
         return None, "invalid slug"
     content_md, err = _str_field(data, "content_md")
     if err:
@@ -579,9 +555,7 @@ def _validate_payload(data):
     raw_status, err = _str_field(data, "status", default="draft")
     if err:
         return None, err
-    status = raw_status or "draft"
-    if status not in ("draft", "published"):
-        status = "draft"
+    status = raw_status if raw_status in ("draft", "published") else "draft"
     raw_lang, err = _str_field(data, "lang", default="")
     if err:
         return None, err
@@ -589,33 +563,29 @@ def _validate_payload(data):
     if lang not in ("en", "fa"):
         # auto-detect from title+content if not provided
         lang = _detect_lang(title + " " + content_md) if (title or content_md) else "en"
-        if lang not in ("en", "fa"):
-            lang = "en"
     return {"title": title, "slug": slug, "excerpt": excerpt[:300], "content_md": content_md, "cover_image": cover, "status": status, "lang": lang}, None
+
+
+def _set_status(post, status):
+    # published_at is kept when returning to draft so the first publication date persists.
+    was_draft = post.status == "draft"
+    post.status = status
+    if status == "published" and was_draft and not post.published_at:
+        post.published_at = datetime.now(timezone.utc)
 
 
 @admin_bp.route("/posts", methods=["POST"])
 @require_admin
 def admin_create():
-    data = _json_obj()
-    validated, err = _validate_payload(data)
+    validated, err = _validate_payload(_json_obj())
     if err:
         return jsonify({"error": err}), 400
-    # unique slug
     if Post.query.filter_by(slug=validated["slug"]).first():
         return jsonify({"error": "slug already exists"}), 409
-    html = md_to_html(validated["content_md"])
-    now = datetime.now(timezone.utc)
     post = Post(
-        slug=validated["slug"],
-        title=validated["title"],
-        excerpt=validated["excerpt"],
-        content_md=validated["content_md"],
-        content_html=html,
-        cover_image=validated["cover_image"],
-        lang=validated["lang"],
-        status=validated["status"],
-        published_at=now if validated["status"] == "published" else None,
+        **validated,
+        content_html=md_to_html(validated["content_md"]),
+        published_at=datetime.now(timezone.utc) if validated["status"] == "published" else None,
     )
     db.session.add(post)
     db.session.commit()
@@ -626,29 +596,20 @@ def admin_create():
 @require_admin
 def admin_update(post_id):
     post = Post.query.get_or_404(post_id)
-    data = _json_obj()
-    validated, err = _validate_payload(data)
+    validated, err = _validate_payload(_json_obj())
     if err:
         return jsonify({"error": err}), 400
-    # check slug unique (excluding self)
     existing = Post.query.filter_by(slug=validated["slug"]).first()
     if existing and existing.id != post.id:
         return jsonify({"error": "slug already exists"}), 409
-    html = md_to_html(validated["content_md"])
     post.slug = validated["slug"]
     post.title = validated["title"]
     post.excerpt = validated["excerpt"]
     post.content_md = validated["content_md"]
-    post.content_html = html
+    post.content_html = md_to_html(validated["content_md"])
     post.cover_image = validated["cover_image"]
     post.lang = validated["lang"]
-    was_draft = post.status == "draft"
-    post.status = validated["status"]
-    if validated["status"] == "published" and was_draft and not post.published_at:
-        post.published_at = datetime.now(timezone.utc)
-    if validated["status"] == "draft":
-        # keep published_at but allow republish later; don't clear
-        pass
+    _set_status(post, validated["status"])
     db.session.commit()
     return jsonify(post.to_dict(include_content=True))
 
@@ -670,10 +631,7 @@ def admin_set_status(post_id):
     status, err = _str_field(data, "status", default="")
     if err or status not in ("draft", "published"):
         return jsonify({"error": "status must be 'draft' or 'published'"}), 400
-    was_draft = post.status == "draft"
-    post.status = status
-    if status == "published" and was_draft and not post.published_at:
-        post.published_at = datetime.now(timezone.utc)
+    _set_status(post, status)
     db.session.commit()
     return jsonify(post.to_dict(include_content=False))
 
@@ -707,15 +665,12 @@ def upload():
         return jsonify({"error": f"extension {ext or '(none)'} not allowed"}), 400
     if not _valid_image_header(f.stream, ext):
         return jsonify({"error": "file content does not match image format"}), 400
-    # size check done by MAX_CONTENT_LENGTH, but also manual
     filename = secure_filename(Path(f.filename).stem)[:40]
     new_name = f"{secrets.token_hex(8)}_{filename}{ext}"
     dest = Path(current_app.config["UPLOAD_FOLDER"]) / new_name
     dest.parent.mkdir(parents=True, exist_ok=True)
     f.save(dest)
-    # return url; nginx serves /uploads/ -> instance/uploads, flask fallback also serves
-    url = f"/uploads/{new_name}"
-    return jsonify({"url": url})
+    return jsonify({"url": f"/uploads/{new_name}"})
 
 
 @admin_bp.route("/uploads", methods=["GET"])

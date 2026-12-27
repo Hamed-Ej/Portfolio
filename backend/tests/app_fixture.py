@@ -2,10 +2,10 @@ import tempfile
 from pathlib import Path
 
 from app import create_app
-from app.auth import hash_password
+from app.auth import ph
 from app.extensions import db
 
-_TEST_HASH = hash_password("test-password")
+_TEST_HASH = ph.hash("test-password")
 
 
 def make_test_app(case):

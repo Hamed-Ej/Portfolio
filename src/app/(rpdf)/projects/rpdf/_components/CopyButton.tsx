@@ -14,7 +14,6 @@ type CopyButtonProps = {
   failedLabel: string;
   copyTooltip: string;
   copiedTooltip: string;
-  className?: string;
 };
 
 export function CopyButton({
@@ -25,7 +24,6 @@ export function CopyButton({
   failedLabel,
   copyTooltip,
   copiedTooltip,
-  className,
 }: CopyButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const copied = status === "copied";
@@ -76,7 +74,7 @@ export function CopyButton({
               size="sm"
               onClick={handleCopy}
               aria-label={label}
-              className={className ? `rp-copy-btn ${className}` : "rp-copy-btn"}
+              className="rp-copy-btn"
             />
           }
         >

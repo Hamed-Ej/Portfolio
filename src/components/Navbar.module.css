@@ -25,9 +25,8 @@
 .brand svg g { stroke-width: 60px; }
 .brand:hover { color: var(--signal); }
 .brand path { transition: transform .38s ease; }
-.brand:hover path:nth-child(4) { transform: translateX(-18px); }
+.brand:hover :is(path:nth-child(4), path:nth-child(6)) { transform: translateX(-18px); }
 .brand:hover path:nth-child(5) { transform: translateX(36px); }
-.brand:hover path:nth-child(6) { transform: translateX(-18px); }
 
 .contact, .toggle {
   display: flex;

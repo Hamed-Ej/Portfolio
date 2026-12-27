@@ -8,8 +8,10 @@ pins on GitHub therefore updates the site on its own - no code change or
 deploy needed.
 """
 from html.parser import HTMLParser
+import json
 import logging
 import os
+from pathlib import Path
 import re
 import threading
 import time
@@ -18,50 +20,16 @@ from urllib.request import Request, urlopen
 logger = logging.getLogger(__name__)
 
 GITHUB_USERNAME = os.getenv("GITHUB_USERNAME", "Hamed-Ej")
-# How long a fetched pinned list is served before asking GitHub again.
 CACHE_TTL_SECONDS = float(os.getenv("PROJECTS_CACHE_TTL_SECONDS", "600"))
 RETRY_SECONDS = 30
 FETCH_TIMEOUT_SECONDS = float(os.getenv("PROJECTS_FETCH_TIMEOUT_SECONDS", "10"))
 
+with Path(__file__).with_name("projects.json").open(encoding="utf-8") as _fh:
+    _projects_data = json.load(_fh)
 # Pinned repositories that have no GitHub description; keeps their cards useful.
-DEFAULT_DESCRIPTIONS = {
-    "portfolio": "Personal portfolio and blog: a Next.js frontend with a Flask + SQLite content API, self-hosted on a Freestyle VM.",
-    "ai-agent": "A small chat-based function-calling agent with a tiny calculator utility.",
-}
-
+DEFAULT_DESCRIPTIONS = _projects_data["defaultDescriptions"]
 # Last-resort list if GitHub is unreachable before the first successful fetch.
-FALLBACK_PROJECTS = [
-    {
-        "name": "Portfolio",
-        "desc": "Personal portfolio and blog: a Next.js frontend with a Flask + SQLite content API, self-hosted on a Freestyle VM.",
-        "url": "https://github.com/Hamed-Ej/Portfolio",
-    },
-    {
-        "name": "rpdf",
-        "desc": "A fast, minimal, native PDF reader for Windows built in Rust with GPUI and hayro.",
-        "url": "https://github.com/Hamed-Ej/rpdf",
-    },
-    {
-        "name": "Password-Generator",
-        "desc": "A flexible, user-friendly password generator with multiple generation modes, built with Python and Streamlit.",
-        "url": "https://github.com/Hamed-Ej/Password-Generator",
-    },
-    {
-        "name": "cli-chat-bot",
-        "desc": "A lightweight, terminal-based AI chatbot with streaming responses, token validation, automated conversation summarization, and token usage cost tracking.",
-        "url": "https://github.com/Hamed-Ej/cli-chat-bot",
-    },
-    {
-        "name": "ai-agent",
-        "desc": "A small chat-based function-calling agent with a tiny calculator utility.",
-        "url": "https://github.com/Hamed-Ej/ai-agent",
-    },
-    {
-        "name": "telegram-rate-bot",
-        "desc": "Hourly Telegram post of the Iranian free-market dollar (TGJU) and USDT (Exir) rates, deployed as a systemd timer on a Freestyle VM.",
-        "url": "https://github.com/Hamed-Ej/telegram-rate-bot",
-    },
-]
+FALLBACK_PROJECTS = _projects_data["fallbackProjects"]
 
 _VOID_TAGS = {
     "area", "base", "br", "col", "embed", "hr", "img", "input",
@@ -134,11 +102,7 @@ class _PinnedReposParser(HTMLParser):
 
     def _finish_capture(self):
         text = " ".join("".join(self._buf).split())
-        if (
-            self._item is not None
-            and self._capture_key
-            and not self._item.get(self._capture_key)
-        ):
+        if not self._item.get(self._capture_key):
             self._item[self._capture_key] = text
         self._capture_key = None
         self._capture_depth = 0

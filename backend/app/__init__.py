@@ -21,7 +21,6 @@ def create_app(config=None):
     # is the only trustworthy value; per-username throttling does the real
     # brute-force work (see throttle.py).
 
-    # instance folder for sqlite
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     origins = app.config.get("CORS_ORIGINS", [])
@@ -30,10 +29,11 @@ def create_app(config=None):
     db.init_app(app)
     migrate.init_app(app, db)
 
-    # ensure upload folder, admin hash, and fail loudly on a broken config
     from .auth import ensure_admin_hash
 
     ensure_admin_hash(app)
+
+    from .monitor import on_boot, start_heartbeat, touch
 
     @app.route("/")
     def index():
@@ -41,8 +41,6 @@ def create_app(config=None):
 
     @app.route("/healthz")
     def healthz():
-        from .monitor import touch
-
         touch()
         return jsonify({"status": "ok"})
 
@@ -100,20 +98,16 @@ def create_app(config=None):
     with app.app_context():
         try:
             db.create_all()
-            # add lang column if missing (for existing DBs)
             if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
                 from sqlalchemy import text, inspect
                 try:
                     cols = [c["name"] for c in inspect(db.engine).get_columns("posts")]
                     if "lang" not in cols:
                         db.session.execute(text("ALTER TABLE posts ADD COLUMN lang VARCHAR(5) DEFAULT 'en'"))
-                        db.session.execute(text("UPDATE posts SET lang='en' WHERE lang IS NULL"))
                         db.session.commit()
                 except Exception as ie:
                     app.logger.warning(f"lang column migration: {ie}")
-            # enable WAL for sqlite
-            if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
-                from sqlalchemy import text
+                # enable WAL for sqlite
                 db.session.execute(text("PRAGMA journal_mode=WAL;"))
                 db.session.execute(text("PRAGMA synchronous=NORMAL;"))
                 db.session.commit()
@@ -123,8 +117,6 @@ def create_app(config=None):
     # Record this boot (and any downtime gap before it) for the admin dashboard.
     with app.app_context():
         try:
-            from .monitor import on_boot
-
             on_boot()
         except Exception as e:
             app.logger.warning(f"server monitor boot: {e}")
@@ -132,8 +124,6 @@ def create_app(config=None):
     # Keep the liveness stamp fresh even when nobody has the admin dashboard
     # open; otherwise the next boot mistakes an idle evening for an outage.
     try:
-        from .monitor import start_heartbeat
-
         start_heartbeat(app)
     except Exception as e:
         app.logger.warning(f"server monitor heartbeat: {e}")

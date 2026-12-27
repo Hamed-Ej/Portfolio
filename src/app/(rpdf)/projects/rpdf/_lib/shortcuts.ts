@@ -2,16 +2,6 @@ import type { Locale, ShortcutGroupId } from "./content";
 
 export type ShortcutGroup = Exclude<ShortcutGroupId, "all">;
 
-export const SHORTCUT_GROUP_IDS: ShortcutGroupId[] = [
-  "all",
-  "tabs",
-  "reading",
-  "zoom",
-  "sidebar",
-  "search",
-  "selection",
-];
-
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   "tabs",
   "reading",
@@ -254,8 +244,3 @@ export const SHORTCUTS: ShortcutDef[] = [
 ];
 
 export const SHORTCUT_COUNT = SHORTCUTS.length;
-
-export function getShortcutsFor(group: ShortcutGroupId) {
-  if (group === "all") return SHORTCUTS;
-  return SHORTCUTS.filter((shortcut) => shortcut.group === group);
-}

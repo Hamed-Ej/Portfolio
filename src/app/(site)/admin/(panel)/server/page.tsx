@@ -11,6 +11,7 @@ import {
   Notice,
   PageHeader,
   Panel,
+  SegmentedControl,
   StatusBadge,
   btnSecondary,
   calcMemory,
@@ -23,9 +24,10 @@ import {
 import { useLiveDashboard, useMetricHistory } from '@/components/admin/useDashboard';
 
 type ProcSortKey = 'rss_bytes' | 'cpu_seconds' | 'pid' | 'name';
+type RangeFilter = 'live' | '1h' | '24h';
 
 export default function AdminServer() {
-  const [range, setRange] = useState<'live' | '1h' | '24h'>('live');
+  const [range, setRange] = useState<RangeFilter>('live');
   const [procQuery, setProcQuery] = useState('');
   const [procSort, setProcSort] = useState<ProcSortKey>('rss_bytes');
   const {
@@ -112,27 +114,16 @@ export default function AdminServer() {
         }
         actions={
           <>
-            <div
-              role="group"
-              aria-label="Chart time range"
-              className="inline-flex rounded-[7px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5"
-            >
-              {(['live', '1h', '24h'] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={range === r}
-                  onClick={() => setRange(r)}
-                  className={`rounded-[5px] px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    range === r
-                      ? 'bg-background text-foreground border border-[var(--admin-border)]'
-                      : 'text-[var(--admin-muted)] hover:text-foreground border border-transparent'
-                  }`}
-                >
-                  {r === 'live' ? 'Live' : r.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              label="Chart time range"
+              value={range}
+              onChange={setRange}
+              options={[
+                { value: 'live', label: 'Live' },
+                { value: '1h', label: '1H' },
+                { value: '24h', label: '24H' },
+              ]}
+            />
             {dash && !dashErr ? <StatusBadge status={dash.health.status} /> : null}
             <button
               type="button"
@@ -165,7 +156,6 @@ export default function AdminServer() {
 
       {dash && server ? (
         <div className="space-y-5">
-          {/* CPU + Load */}
           <div className="grid lg:grid-cols-3 gap-5">
             <Panel
               title="CPU"
@@ -221,7 +211,6 @@ export default function AdminServer() {
                   label="CPU usage"
                   unit="%"
                   fixedMax={100}
-                  heightClass="h-16"
                 />
               </div>
             </Panel>
@@ -258,7 +247,6 @@ export default function AdminServer() {
             </Panel>
           </div>
 
-          {/* Memory + Network */}
           <div className="grid lg:grid-cols-3 gap-5">
             <Panel
               title="Memory"
@@ -299,14 +287,14 @@ export default function AdminServer() {
 
               <div className="grid sm:grid-cols-2 gap-x-8 mt-4">
                 <div>
-                  <InfoRow label="Used" mono>{formatBytes(memUsed)}</InfoRow>
-                  <InfoRow label="Cached" mono>{formatBytes(mem?.cached_bytes)}</InfoRow>
-                  <InfoRow label="Buffers" mono>{formatBytes(mem?.buffers_bytes)}</InfoRow>
+                  <InfoRow label="Used">{formatBytes(memUsed)}</InfoRow>
+                  <InfoRow label="Cached">{formatBytes(mem?.cached_bytes)}</InfoRow>
+                  <InfoRow label="Buffers">{formatBytes(mem?.buffers_bytes)}</InfoRow>
                 </div>
                 <div>
-                  <InfoRow label="Available" mono>{formatBytes(mem?.available_bytes)}</InfoRow>
-                  <InfoRow label="Free" mono>{formatBytes(mem?.free_bytes)}</InfoRow>
-                  <InfoRow label="Swap used" mono>
+                  <InfoRow label="Available">{formatBytes(mem?.available_bytes)}</InfoRow>
+                  <InfoRow label="Free">{formatBytes(mem?.free_bytes)}</InfoRow>
+                  <InfoRow label="Swap used">
                     {swapPct != null ? `${Math.round(swapPct)}%` : '—'}
                   </InfoRow>
                 </div>
@@ -331,7 +319,6 @@ export default function AdminServer() {
                   label="Memory usage"
                   unit="%"
                   fixedMax={100}
-                  heightClass="h-16"
                 />
               </div>
             </Panel>
@@ -360,17 +347,17 @@ export default function AdminServer() {
                 <div className="text-xs text-[var(--admin-muted)] mb-1.5">
                   Throughput ({rangeLabel})
                 </div>
-                <NetworkHistoryChart rx={rxSeries} tx={txSeries} heightClass="h-20" />
+                <NetworkHistoryChart rx={rxSeries} tx={txSeries} />
               </div>
 
               <div className="mt-1">
-                <InfoRow label="Received (boot)" mono>
+                <InfoRow label="Received (boot)">
                   {formatBytes(server.network?.rx_bytes)}
                 </InfoRow>
-                <InfoRow label="Sent (boot)" mono>
+                <InfoRow label="Sent (boot)">
                   {formatBytes(server.network?.tx_bytes)}
                 </InfoRow>
-                <InfoRow label="Processes" mono>
+                <InfoRow label="Processes">
                   {server.processes
                     ? `${server.processes.running} / ${server.processes.total}`
                     : '—'}
@@ -379,7 +366,6 @@ export default function AdminServer() {
             </Panel>
           </div>
 
-          {/* Disk + System */}
           <div className="grid lg:grid-cols-3 gap-5">
             <Panel title="Disk">
               <div className="flex items-baseline gap-2.5">
@@ -393,30 +379,30 @@ export default function AdminServer() {
                   label="Storage"
                   display={diskPct != null ? `${Math.round(diskPct)}%` : '—'}
                   percent={diskPct}
-                  warnAt={80}
-                  criticalAt={92}
+                  warnAt={85}
+                  criticalAt={95}
                 />
               </div>
               <div className="mt-2">
-                <InfoRow label="Total" mono>{formatBytes(server.disk?.total_bytes)}</InfoRow>
-                <InfoRow label="Used" mono>{formatBytes(server.disk?.used_bytes)}</InfoRow>
-                <InfoRow label="Free" mono>{formatBytes(server.disk?.free_bytes)}</InfoRow>
+                <InfoRow label="Total">{formatBytes(server.disk?.total_bytes)}</InfoRow>
+                <InfoRow label="Used">{formatBytes(server.disk?.used_bytes)}</InfoRow>
+                <InfoRow label="Free">{formatBytes(server.disk?.free_bytes)}</InfoRow>
               </div>
             </Panel>
 
             <Panel title="System" className="lg:col-span-2">
-              <InfoRow label="Hostname" mono>{server.hostname}</InfoRow>
-              <InfoRow label="Platform" mono>{server.platform}</InfoRow>
-              <InfoRow label="Python" mono>{server.python_version}</InfoRow>
-              <InfoRow label="System uptime" mono>
+              <InfoRow label="Hostname">{server.hostname}</InfoRow>
+              <InfoRow label="Platform">{server.platform}</InfoRow>
+              <InfoRow label="Python">{server.python_version}</InfoRow>
+              <InfoRow label="System uptime">
                 {server.system_uptime_seconds != null
                   ? formatUptime(server.system_uptime_seconds)
                   : '—'}
               </InfoRow>
-              <InfoRow label="API process uptime" mono>
+              <InfoRow label="API process uptime">
                 {formatUptime(server.process_uptime_seconds)}
               </InfoRow>
-              <InfoRow label="Database" mono>
+              <InfoRow label="Database">
                 {server.database.engine}
                 {server.database.file ? ` (${server.database.file})` : ''} /{' '}
                 {formatBytes(server.database.size_bytes)}
@@ -424,7 +410,6 @@ export default function AdminServer() {
             </Panel>
           </div>
 
-          {/* Processes */}
           <Panel
             title="Processes"
             action={
@@ -525,7 +510,6 @@ export default function AdminServer() {
             )}
           </Panel>
 
-          {/* Uptime + Health */}
           <div className="grid md:grid-cols-2 gap-5">
             <Panel title="Uptime" id="uptime-info">
               <div className="grid grid-cols-2 gap-3 pb-4 mb-2 border-b border-[var(--admin-border)]">
@@ -542,16 +526,16 @@ export default function AdminServer() {
                   </div>
                 </div>
               </div>
-              <InfoRow label="Tracking since" mono>
+              <InfoRow label="Tracking since">
                 {formatDateTime(dash.uptime.tracked_since)}
               </InfoRow>
-              <InfoRow label="Last boot" mono>
+              <InfoRow label="Last boot">
                 {formatDateTime(dash.uptime.last_boot_at)}
               </InfoRow>
-              <InfoRow label="Last seen alive" mono>
+              <InfoRow label="Last seen alive">
                 {formatDateTime(dash.uptime.last_seen_at)}
               </InfoRow>
-              <InfoRow label="Boots (24h / 7d)" mono>
+              <InfoRow label="Boots (24h / 7d)">
                 {dash.uptime.boots_24h} / {dash.uptime.boots_7d}
               </InfoRow>
 
@@ -590,15 +574,15 @@ export default function AdminServer() {
                   <p className="text-sm text-[var(--admin-muted)] pb-3 mb-1 border-b border-[var(--admin-border)]">
                     Load, memory, disk usage, and restart history are all within normal limits.
                   </p>
-                  <InfoRow label="Load (1m)" mono>
+                  <InfoRow label="Load (1m)">
                     {server.load_average
                       ? `${server.load_average[0].toFixed(2)}${cpuCount ? ` / ${cpuCount} cores` : ''}`
                       : '—'}
                   </InfoRow>
-                  <InfoRow label="Memory available" mono>
+                  <InfoRow label="Memory available">
                     {memAvailPct != null ? `${memAvailPct.toFixed(1)}%` : '—'}
                   </InfoRow>
-                  <InfoRow label="Disk used" mono>
+                  <InfoRow label="Disk used">
                     {diskPct != null ? `${Math.round(diskPct)}%` : '—'}
                   </InfoRow>
                 </>

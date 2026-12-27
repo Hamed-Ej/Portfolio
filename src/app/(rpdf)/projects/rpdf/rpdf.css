@@ -24,7 +24,6 @@ html.rpdf-html {
   --rp-primary-fg: #ffffff;
 
   --rp-accent: #c7431c;
-  --rp-accent-2: #e86a3a;
   --rp-accent-hover: #a83614;
   --rp-accent-soft: rgba(199, 67, 28, 0.1);
   --rp-jade: #0e8a72;
@@ -72,7 +71,6 @@ html.rpdf-html.dark {
   --rp-primary-fg: #09090b;
 
   --rp-accent: #ff6b3d;
-  --rp-accent-2: #ffb07a;
   --rp-accent-hover: #ff8058;
   --rp-accent-soft: rgba(255, 107, 61, 0.12);
   --rp-jade: #4adeb5;
@@ -109,7 +107,6 @@ html.rpdf-html[data-locale="fa"] [data-slot="sheet-content"] * {
 
 /* Keep the Latin brand watermark identical to the English layout in RTL. */
 html.rpdf-html[data-locale="fa"] .rpdf-shell .rp-footer-word {
-  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.07em !important;
 }
 
@@ -136,9 +133,7 @@ html.rpdf-html[data-locale="fa"] .rpdf-shell .rp-footer-word {
   --color-accent: var(--rp-accent);
   --color-accent-foreground: var(--rp-primary-fg);
   --color-brand: var(--rp-accent);
-  --color-brand-2: var(--rp-accent-2);
   --color-jade: var(--rp-jade);
-  --color-jade-soft: var(--rp-jade-soft);
   --color-border: var(--rp-border);
   --color-border-strong: var(--rp-border-strong);
   --color-input: var(--rp-border-strong);
@@ -146,12 +141,6 @@ html.rpdf-html[data-locale="fa"] .rpdf-shell .rp-footer-word {
   --color-surface: var(--rp-surface);
   --color-surface-2: var(--rp-surface-2);
   --color-surface-3: var(--rp-surface-3);
-  --color-inverse: var(--rp-fg);
-  --color-inverse-foreground: var(--rp-bg);
-
-  --radius-control: 11px;
-  --radius-panel: 20px;
-  --radius-shell: 28px;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -179,16 +168,11 @@ html.rpdf-html.lenis.lenis-smooth {
   scroll-behavior: auto !important;
 }
 
-html.rpdf-html.lenis.lenis-smooth iframe {
-  pointer-events: none;
-}
-
 html.rpdf-html.lenis [data-lenis-prevent] {
   overscroll-behavior: contain;
 }
 
-.rpdf-root ::selection,
-.rpdf-shell ::selection {
+.rpdf-root ::selection {
   background-color: var(--rp-accent);
   color: #fff;
 }
@@ -196,11 +180,6 @@ html.rpdf-html.lenis [data-lenis-prevent] {
 .rpdf-root :focus-visible {
   outline: 2px solid var(--rp-accent);
   outline-offset: 3px;
-}
-
-.rpdf-shell {
-  font-family: var(--rp-font-body);
-  color: var(--rp-fg);
 }
 
 .rpdf-shell [id] {
@@ -211,10 +190,6 @@ html.rpdf-html.lenis [data-lenis-prevent] {
   font-family: var(--rp-font-display);
   font-weight: 600;
   letter-spacing: -0.04em;
-}
-
-.rp-accent {
-  color: var(--rp-accent);
 }
 
 .rp-prose {
@@ -584,10 +559,6 @@ html.rpdf-html[data-locale="fa"] .rp-hero-body {
   box-shadow: none;
 }
 
-.rp-split-trigger:hover {
-  border-inline-start-color: color-mix(in srgb, var(--rp-primary-fg) 22%, transparent);
-}
-
 .rp-menu-icon {
   display: inline-flex;
   width: 32px;
@@ -683,7 +654,6 @@ html.rpdf-html[data-locale="fa"] .rp-hero-body {
   width: 9px;
   height: 9px;
   border-radius: 999px;
-  background: #3f3f46;
 }
 
 .rp-frame-dots span:nth-child(1) {
@@ -740,10 +710,6 @@ html.rpdf-html[data-locale="fa"] .rp-hero-body {
   background: #050506;
 }
 
-.rp-frame-screen img {
-  display: block;
-}
-
 .rp-frame-stamp {
   position: absolute;
   z-index: 2;
@@ -788,7 +754,6 @@ html.rpdf-html[data-locale="fa"] .rp-hero-body {
 @media (min-width: 640px) {
   .rp-showcase-meta {
     flex-direction: row;
-    align-items: center;
     justify-content: space-between;
     gap: 16px;
     text-align: start;
@@ -1647,12 +1612,6 @@ html.rpdf-html[data-locale="fa"] .rp-download-menu-meta {
   box-shadow: 0 26px 60px -30px rgba(0, 0, 0, 0.9);
 }
 
-.rp-shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 .rp-dive-copy {
   padding-bottom: 6px;
 }
@@ -1771,7 +1730,8 @@ a.rp-tech-chip:hover {
   color: var(--rp-accent);
 }
 
-.rp-eng-list {
+.rp-eng-list,
+.rp-notes-card {
   overflow: hidden;
   border: 1px solid var(--rp-border);
   border-radius: 20px;
@@ -2348,14 +2308,6 @@ a.rp-tech-chip:hover {
 /* -------------------------------------------------------------------------- */
 /*  Notes / open source / footer                                              */
 /* -------------------------------------------------------------------------- */
-
-.rp-notes-card {
-  overflow: hidden;
-  border: 1px solid var(--rp-border);
-  border-radius: 20px;
-  background: var(--rp-surface);
-  box-shadow: var(--rp-shadow-card);
-}
 
 .rp-note-trigger {
   padding: 19px 22px;

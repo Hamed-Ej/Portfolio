@@ -1,9 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-type SlotProps = React.HTMLAttributes<HTMLElement> & {
-  children?: React.ReactNode;
-};
+type SlotProps = React.HTMLAttributes<HTMLElement>;
 
 /**
  * Minimal `asChild` helper: merges the wrapper's props onto its single child

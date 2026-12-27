@@ -49,7 +49,7 @@ export function Hero({ copy }: { copy: RpdfCopy }) {
           <p className="rp-hero-body mt-7">{copy.hero.body}</p>
 
           <div className="mt-9 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
-            <DownloadMenu copy={copy} className="w-full sm:w-auto" />
+            <DownloadMenu copy={copy} />
             <Button
               asChild
               variant="outline"

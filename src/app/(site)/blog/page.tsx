@@ -29,17 +29,13 @@ export default async function BlogPage({ searchParams }: BlogProps) {
   if (page > 1 && !posts.length) notFound();
   return (
     <div className="folio interior py-14 md:py-20">
-      <div>
-        <h1 className="site-title">Blog</h1>
-        <p className="text-xl text-foreground/75 max-w-2xl mb-12">I write about what I learn while building software and teaching health.</p>
-      </div>
+      <h1 className="site-title">Blog</h1>
+      <p className="text-xl text-foreground/75 max-w-2xl mb-12">I write about what I learn while building software and teaching health.</p>
       {posts.length === 0 ? (
-        <div>
-          <div className="border border-dashed border-gray-300 dark:border-transparent p-8 text-center text-sm text-gray-500">
-            No posts yet. In the meantime, take a look at what I&apos;m building.
-            <div className="mt-4">
-              <Link href="/projects" className="underline underline-offset-4">View projects</Link>
-            </div>
+        <div className="border border-dashed border-gray-300 dark:border-transparent p-8 text-center text-sm text-gray-500">
+          No posts yet. In the meantime, take a look at what I&apos;m building.
+          <div className="mt-4">
+            <Link href="/projects" className="underline underline-offset-4">View projects</Link>
           </div>
         </div>
       ) : (
@@ -47,23 +43,21 @@ export default async function BlogPage({ searchParams }: BlogProps) {
           {posts.map((p) => {
             const rtl = isRTL(p);
             return (
-              <div key={p.slug}>
-                <Link href={`/blog/${p.slug}`} dir={rtl ? 'rtl' : 'ltr'} className="group block border-t border-foreground/20 py-8 hover:border-[#ff602b] h-full">
-                  {p.cover_image ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={p.cover_image}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="mb-4 aspect-[16/9] w-full object-cover border border-foreground/20 grayscale group-hover:grayscale-0 transition"
-                    />
-                  ) : null}
-                  <div className="text-sm text-foreground/65 mb-2">{p.published_at ? new Date(p.published_at).toLocaleDateString(rtl ? 'fa-IR' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''} {rtl ? '• فارسی' : ''}</div>
-                  <h2 className={`text-2xl font-semibold mb-2 group-hover:underline underline-offset-4 ${rtl ? 'font-lalezar font-normal text-xl leading-relaxed' : ''}`}>{p.title}</h2>
-                  <p className={`text-sm text-foreground/70 line-clamp-3 ${rtl ? 'font-lalezar text-[15px] leading-7' : ''}`}>{p.excerpt}</p>
-                </Link>
-              </div>
+              <Link key={p.slug} href={`/blog/${p.slug}`} dir={rtl ? 'rtl' : 'ltr'} className="group block border-t border-foreground/20 py-8 hover:border-[#ff602b] h-full">
+                {p.cover_image ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={p.cover_image}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="mb-4 aspect-[16/9] w-full object-cover border border-foreground/20 grayscale group-hover:grayscale-0 transition"
+                  />
+                ) : null}
+                <div className="text-sm text-foreground/65 mb-2">{p.published_at ? new Date(p.published_at).toLocaleDateString(rtl ? 'fa-IR' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''} {rtl ? '• فارسی' : ''}</div>
+                <h2 className={`mb-2 group-hover:underline underline-offset-4 ${rtl ? 'font-lalezar font-normal text-xl leading-relaxed' : 'text-2xl font-semibold'}`}>{p.title}</h2>
+                <p className={`text-sm text-foreground/70 line-clamp-3 ${rtl ? 'font-lalezar text-[15px] leading-7' : ''}`}>{p.excerpt}</p>
+              </Link>
             );
           })}
         </div>

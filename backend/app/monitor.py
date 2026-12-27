@@ -43,6 +43,23 @@ def _state():
     return state
 
 
+def read_network_bytes():
+    """Cumulative rx/tx bytes across non-loopback interfaces; None outside Linux."""
+    try:
+        rx = tx = 0
+        with open("/proc/net/dev", encoding="utf-8") as fh:
+            for line in fh.readlines()[2:]:
+                iface, _, rest = line.partition(":")
+                if iface.strip() == "lo":
+                    continue
+                cols = rest.split()
+                rx += int(cols[0])
+                tx += int(cols[8])
+        return rx, tx
+    except Exception:
+        return None
+
+
 def _read_raw_counters():
     """Read cumulative CPU jiffies, memory %, load 1m, and net rx/tx bytes."""
     cpu_total = cpu_idle = None
@@ -82,20 +99,8 @@ def _read_raw_counters():
     except (AttributeError, OSError):
         load_1m = None
 
-    rx = tx = None
-    try:
-        rx_sum = tx_sum = 0
-        with open("/proc/net/dev", encoding="utf-8") as fh:
-            for line in fh.readlines()[2:]:
-                iface, _, rest = line.partition(":")
-                if iface.strip() == "lo":
-                    continue
-                cols = rest.split()
-                rx_sum += int(cols[0])
-                tx_sum += int(cols[8])
-        rx, tx = rx_sum, tx_sum
-    except Exception:
-        pass
+    net = read_network_bytes()
+    rx, tx = net if net is not None else (None, None)
 
     return cpu_total, cpu_idle, mem_pct, load_1m, rx, tx
 

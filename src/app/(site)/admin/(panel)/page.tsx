@@ -30,8 +30,8 @@ import {
   formatBytes,
   formatDateTime,
   formatRelativeTime,
-  getCsrf,
 } from '@/components/admin/ui';
+import { patchPostStatus } from '@/components/admin/api';
 import { useLiveDashboard } from '@/components/admin/useDashboard';
 import type { Post } from '@/lib/blog';
 
@@ -46,17 +46,14 @@ export default function AdminOverview() {
     setTogglingIds((ids) => [...ids, post.id]);
     setNotice(null);
     try {
-      const res = await fetch(`/api/admin/posts/${post.id}/status`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
-        body: JSON.stringify({ status: next }),
-      });
-      if (res.status === 401) {
-        router.replace('/admin/login');
-        return;
+      const result = await patchPostStatus(post.id, next);
+      if (!result.ok) {
+        if (result.unauthorized) {
+          router.replace('/admin/login');
+          return;
+        }
+        throw new Error('Could not update post status.');
       }
-      if (!res.ok) throw new Error('Could not update post status.');
       setNotice({
         tone: 'ok',
         text: next === 'published' ? `Published "${post.title}".` : `Moved "${post.title}" back to drafts.`,
@@ -146,7 +143,6 @@ export default function AdminOverview() {
     <div>
       {header}
 
-      {/* Inline summary strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--admin-border)] rounded-[10px] border border-[var(--admin-border)] overflow-hidden mb-6">
         <Link href="/admin/posts" className="bg-background px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface)]">
           <div className="text-xs text-[var(--admin-muted)]">Total posts</div>
@@ -194,7 +190,6 @@ export default function AdminOverview() {
         </Link>
       </div>
 
-      {/* Active server alerts surfaced directly when present */}
       {activeAlerts.length > 0 ? (
         <div className="mb-6 rounded-[10px] border border-[var(--admin-warn)]/35 bg-[var(--admin-warn-bg)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -221,7 +216,6 @@ export default function AdminOverview() {
         </div>
       ) : null}
 
-      {/* Primary row: Recent posts (content first) + Server vitals */}
       <div className="grid lg:grid-cols-3 gap-5 mb-5">
         <Panel
           title="Recent posts"
@@ -352,8 +346,8 @@ export default function AdminOverview() {
               label="Disk"
               display={diskPct != null ? `${Math.round(diskPct)}%` : '—'}
               percent={diskPct}
-              warnAt={80}
-              criticalAt={92}
+              warnAt={85}
+              criticalAt={95}
             />
           </div>
           <div className="pt-4 mt-3 border-t border-[var(--admin-border)]">
@@ -373,10 +367,9 @@ export default function AdminOverview() {
         </Panel>
       </div>
 
-      {/* Secondary row: Publishing activity + Content breakdown */}
       <div className="grid lg:grid-cols-3 gap-5">
         <Panel
-          title="Publishing activity"
+          title="Posts created"
           action={<span className="text-xs text-[var(--admin-faint)]">Last 12 months</span>}
           className="lg:col-span-2"
         >

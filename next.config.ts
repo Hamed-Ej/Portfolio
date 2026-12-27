@@ -6,9 +6,7 @@ const nextConfig: NextConfig = {
   // The idle badge sits over the first letter of the full-width nameplate.
   devIndicators: false,
   output: "standalone",
-  compress: true,
   poweredByHeader: false,
-  reactStrictMode: true,
   images: {
     remotePatterns: [{ protocol: "https", hostname: "ghchart.rshah.org" }],
     formats: ["image/avif", "image/webp"],

@@ -103,22 +103,16 @@ class ProjectsTestCase(unittest.TestCase):
         self.assertEqual(pin["desc"], "TypeScript project on GitHub.")
 
     def test_get_pinned_projects_caches_and_refreshes_after_ttl(self):
-        calls = []
-
-        def fake_fetch(url):
-            calls.append(url)
-            return PINNED_HTML
-
-        with mock.patch.object(projects, "_fetch_html", side_effect=fake_fetch):
+        with mock.patch.object(projects, "_fetch_html", return_value=PINNED_HTML) as fetch:
             first = projects.get_pinned_projects("Hamed-Ej")
             second = projects.get_pinned_projects("Hamed-Ej")
-            self.assertEqual(len(calls), 1)
+            fetch.assert_called_once()
             self.assertEqual(first, second)
 
             with projects._cache_lock:
                 projects._cache["fetched_at"] = time.monotonic() - 601
-            projects.get_pinned_projects("Hamed-Ej")
-            self.assertEqual(len(calls), 2)
+            self.assertEqual(projects.get_pinned_projects("Hamed-Ej"), first)
+            self.assertEqual(fetch.call_count, 2)
 
     def test_get_pinned_projects_serves_stale_cache_when_github_fails(self):
         with mock.patch.object(projects, "_fetch_html", return_value=PINNED_HTML):
@@ -134,6 +128,7 @@ class ProjectsTestCase(unittest.TestCase):
             self.assertEqual(projects.get_pinned_projects("Hamed-Ej", force=True), fresh)
             self.assertEqual(fetch.call_count, 2)
         self.assertEqual(stale, fresh)
+        self.assertEqual(stale[0]["name"], "Portfolio")
 
     def test_get_pinned_projects_falls_back_when_no_cache_and_github_fails(self):
         with mock.patch.object(
