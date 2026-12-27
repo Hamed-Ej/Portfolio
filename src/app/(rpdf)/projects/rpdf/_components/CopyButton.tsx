@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useDirection } from "@base-ui/react/direction-provider";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { Check, Copy } from "lucide-react";
 import { Button } from "./ui/button";
@@ -10,6 +11,7 @@ type CopyButtonProps = {
   label: string;
   copyLabel: string;
   copiedLabel: string;
+  failedLabel: string;
   copyTooltip: string;
   copiedTooltip: string;
   className?: string;
@@ -20,11 +22,15 @@ export function CopyButton({
   label,
   copyLabel,
   copiedLabel,
+  failedLabel,
   copyTooltip,
   copiedTooltip,
   className,
 }: CopyButtonProps) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const copied = status === "copied";
+  const feedback = status === "failed" ? failedLabel : copied ? copiedTooltip : "";
+  const dir = useDirection();
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -34,22 +40,29 @@ export function CopyButton({
   }, []);
 
   async function handleCopy() {
+    let success: boolean;
     try {
       await navigator.clipboard.writeText(value);
+      success = true;
     } catch {
       const el = document.createElement("textarea");
       el.value = value;
       el.setAttribute("readonly", "");
       el.style.position = "fixed";
       el.style.opacity = "0";
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
+      try {
+        document.body.appendChild(el);
+        el.select();
+        success = document.execCommand("copy");
+      } catch {
+        success = false;
+      } finally {
+        el.remove();
+      }
     }
-    setCopied(true);
+    setStatus(success ? "copied" : "failed");
     if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setCopied(false), 1800);
+    timer.current = window.setTimeout(() => setStatus("idle"), 1800);
   }
 
   return (
@@ -72,12 +85,15 @@ export function CopyButton({
           ) : (
             <Copy className="size-3.5" aria-hidden="true" />
           )}
-          <span aria-live="polite">{copied ? copiedLabel : copyLabel}</span>
+          <span>{status === "failed" ? failedLabel : copied ? copiedLabel : copyLabel}</span>
         </Tooltip.Trigger>
-        <Tooltip.Portal>
+        <span role="status" className="sr-only">
+          {feedback}
+        </span>
+        <Tooltip.Portal dir={dir}>
           <Tooltip.Positioner side="top" sideOffset={6} className="z-50">
             <Tooltip.Popup className="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
-              {copied ? copiedTooltip : copyTooltip}
+              {feedback || copyTooltip}
             </Tooltip.Popup>
           </Tooltip.Positioner>
         </Tooltip.Portal>

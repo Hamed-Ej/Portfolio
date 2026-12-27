@@ -13,7 +13,8 @@ client ──TLS──> Freestyle edge ──http──> VM :3000  Next.js
 
 | Path | Purpose |
 | --- | --- |
-| `/srv/portfolio` | git checkout of `main` (disposable, reset on every deploy) |
+| `/srv/portfolio` | symlink to the active release |
+| `/srv/portfolio.releases/` | staged builds, active checkout and original checkout after migration |
 | `/srv/portfolio/.env` | secrets + DB paths, mode 600, not in git |
 | `/srv/data/blog.db` | SQLite database (survives deploys) |
 | `/srv/data/uploads/` | uploaded images (survives deploys) |
@@ -27,30 +28,41 @@ client ──TLS──> Freestyle edge ──http──> VM :3000  Next.js
 
 ## Redeploy a new commit
 
-One command, from the repo root:
+Run this from the repository root.
 
 ```bash
 npm run deploy
 ```
 
-That is [deploy.ps1](deploy.ps1): lint → typecheck → production build → push
-`main` → rebuild on the VM → assert the VM runs your commit, that
-`https://ejbari.me/`, `/api/status` and `/blog` answer 200, and that every
-client chunk those pages reference is served as JavaScript. It refuses to run
-on a dirty tree, on another branch, or when `origin/main` is ahead of you.
-Useful switches: `-SkipChecks` (deploy only), `-AllowDirty`, `-NoPush`.
+The [PowerShell script](deploy.ps1) captures the full commit ID before lint,
+typecheck and a production build. It pushes that commit to `main` and passes
+the branch and commit to the VM. After activation it checks the live commit,
+HTTP 200 on `/`, `/api/status` and `/blog`, and the JavaScript chunks referenced
+by the pages. A remote branch ahead of the checked commit blocks deployment.
 
-Manual equivalent, if you prefer to do it by hand:
+- Use `-Branch name` to deploy the checked-out branch instead of `main`.
+- `-NoPush` requires the remote branch to already point at the commit.
+- `-SkipChecks` skips the local gate. `-AllowDirty` deploys the committed
+  revision even with local edits. The setup script must still match the commit.
+
+For manual provisioning, run the following in Bash from a clean checkout
+already pushed to the VM's configured repository. This bypasses local checks
+and public verification. The unique filename keeps simultaneous uploads apart.
 
 ```bash
-# from the repo root; on Windows, `cd` first and use ./relative paths (the
-# CLI reads `C:\...` as a VM path because of the colon)
-freestyle vm scp ./deploy/freestyle/setup.sh portfolio:/root/setup.sh
-freestyle vm exec portfolio --linux-user root -- bash /root/setup.sh
+(
+  set -e
+  sha=$(git rev-parse --verify HEAD)
+  branch=$(git symbolic-ref --short HEAD)
+  git diff --exit-code "$sha" -- deploy/freestyle/setup.sh
+  remote="/root/portfolio-setup-$(python3 -c 'import uuid; print(uuid.uuid4())').sh"
+  trap 'freestyle vm exec portfolio --linux-user root -- rm "$remote"' EXIT
+  freestyle vm scp ./deploy/freestyle/setup.sh "portfolio:$remote"
+  freestyle vm exec portfolio --linux-user root --timeout-ms 1800000 -- bash "$remote" "$sha" "$branch"
+)
 ```
 
-`npm run deploy` still deploys from a local machine, but merged PRs deploy
-automatically: every push to `main` runs CI
+Every push to `main` runs CI
 ([.github/workflows/ci.yml](../../.github/workflows/ci.yml): lint, typecheck,
 build, an `npm audit --omit=dev` gate, plus backend checks for the public
 endpoints, CSRF `403`, SVG upload `400`, draft privacy, login throttling, and
@@ -60,16 +72,34 @@ uses the repository secrets `FREESTYLE_API_KEY` and `FREESTYLE_TEAM` and still
 verifies the live commit, pages, and client chunks. A manual run is available
 from the Actions tab via `workflow_dispatch`.
 
-The script fetches `main`, reinstalls Python/Node deps, rebuilds Next from a
-wiped `.next`, hands ownership of the checkout and `/srv/data` to the
-`portfolio` user, and restarts both services. The database and uploads are
-untouched because they live outside the checkout. The wipe matters: Turbopack's
-cache is keyed by compiler version, and reusing a previous release's cache
-across a Next upgrade emitted chunk filenames that collided with the old build
-while the code inside no longer matched, which browsers then cached as
-`immutable` for a year (`(0, n.useReducedMotion) is not a function` after
-16.3.4 → 16.5.1). `/_next/static` is now served `max-age=0, must-revalidate`,
-so a bad chunk costs one revalidation instead of sticking forever.
+## Activation and recovery
+
+`setup.sh` holds a VM lock across provisioning, build and activation, including
+manual runs. It checks the selected branch against the full commit ID before
+building and again before switching releases. Each build gets a fresh Python
+environment and Next.js cache. Allow disk space for both the live and staged
+checkouts. The database and uploads stay in `/srv/data`. After the build the
+script copies the current `.env` unless a seed file (`/root/portfolio.env` by
+default) overrides it. Remove a one-time seed after provisioning.
+
+The first upgrade moves the original checkout to `portfolio.releases/legacy.*`
+and replaces it with a symlink. Subsequent switches atomically replace that
+link. Both services restart, so expect a short interruption. The VM checks
+Flask's `/readyz` directly and requests `/` and `/api/status` through Next.
+Use Flask's `/healthz` for liveness only.
+
+If restart or these checks fail, setup restores the previous link and systemd
+units and restarts the previous services. On a first install there is no
+previous release to restart. Successful activation retires the preceding
+managed release. The original checkout is retained for manual inspection.
+This rollback does not revert database changes or cover failures in later
+public checks. To roll back a successful release, revert the change in Git
+and deploy the new branch tip.
+
+The default account is `portfolio`. Set `APP_USER` when invoking setup on the
+VM to use another account and its primary group. Supply the same overrides on
+every deployment. Setup uses a system Node installation (at least 20.9) and
+writes the resolved executable path into the frontend unit.
 
 ## Security posture of the VM
 

@@ -224,6 +224,7 @@ export type RpdfCopy = {
     commandCopyLabel: string;
     copy: string;
     copied: string;
+    copyFailed: string;
     copyToClipboard: string;
     copiedToClipboard: string;
     notes: string;
@@ -624,6 +625,7 @@ export const en: RpdfCopy = {
     commandCopyLabel: "Copy PowerShell verification command",
     copy: "Copy",
     copied: "Copied",
+    copyFailed: "Copy failed",
     copyToClipboard: "Copy to clipboard",
     copiedToClipboard: "Copied to clipboard",
     notes:
@@ -1081,6 +1083,7 @@ export const fa: RpdfCopy = {
     commandCopyLabel: "کپی دستور بررسی PowerShell",
     copy: "کپی",
     copied: "کپی شد",
+    copyFailed: "کپی نشد",
     copyToClipboard: "کپی در حافظه موقت",
     copiedToClipboard: "در حافظه موقت کپی شد",
     notes:

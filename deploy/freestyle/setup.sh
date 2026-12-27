@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Provision the portfolio (Next.js frontend + Flask API) on a Freestyle VM.
 #
-# Usage: sudo bash deploy/freestyle/setup.sh
+# Usage: sudo bash deploy/freestyle/setup.sh <full commit SHA> [branch]
 #
 # Idempotent: safe to re-run to deploy a new commit. State that must survive a
 # deploy (SQLite database, uploaded images) lives in /srv/data, never in the git
@@ -13,23 +13,24 @@ DATA_DIR=${DATA_DIR:-/srv/data}
 BACKUP_DIR=${BACKUP_DIR:-/srv/backups}
 APP_USER=${APP_USER:-portfolio}
 REPO_URL=${REPO_URL:-https://github.com/Hamed-Ej/Portfolio.git}
-BRANCH=${BRANCH:-main}
+EXPECTED_SHA=${1:?Supply the full commit SHA}
+BRANCH=${2:-${BRANCH:-main}}
 SITE_URL=${SITE_URL:-https://ejbari.me}
 BACKEND_PORT=${BACKEND_PORT:-5000}
 FRONTEND_PORT=${FRONTEND_PORT:-3000}
 
 log() { printf '\n==> %s\n' "$*"; }
+fail() { echo "$*" >&2; exit 1; }
+
+[[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "Invalid commit SHA"
+SETUP=$(realpath "$0")
+exec 9>/run/lock/portfolio-deploy.lock
+flock -w 600 9 || fail "Another deployment is still running"
 
 log "Installing system packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq python3-venv python3-pip git curl xz-utils ca-certificates procps unattended-upgrades
-
-# The checkout is handed to the unprivileged service user at the end of this
-# script, but deploys run git as root. Without this, every later deploy dies
-# with "detected dubious ownership in repository".
-git config --system --get-all safe.directory | grep -qxF "${APP_DIR}" || \
-  git config --system --add safe.directory "${APP_DIR}"
 
 # Security updates install automatically; the services still run as an
 # unprivileged user, so a compromise does not land on root.
@@ -42,10 +43,13 @@ systemctl enable --now unattended-upgrades >/dev/null 2>&1 || true
 log "Ensuring unprivileged service user ${APP_USER}"
 id -u "${APP_USER}" >/dev/null 2>&1 || \
   useradd --system --no-create-home --home-dir "${APP_DIR}" --shell /usr/sbin/nologin "${APP_USER}"
+APP_GROUP=$(id -gn "$APP_USER")
 
 log "Ensuring Node.js LTS (Next.js 16 needs >= 20.9)"
-NODE_MAJOR=$(node -v 2>/dev/null | sed 's/^v//' | cut -d. -f1 || true)
-if [ -z "${NODE_MAJOR}" ] || [ "${NODE_MAJOR}" -lt 20 ]; then
+# ProtectHome hides root's version managers from the systemd service.
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
+if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 20 || (major === 20 && minor >= 9) ? 0 : 1)' 2>/dev/null \
+  || ! command -v npm >/dev/null; then
   NODE_VER=$(curl -fsSL https://nodejs.org/dist/index.json \
     | python3 -c "import sys,json;print([r['version'] for r in json.load(sys.stdin) if r['lts']][0])")
   case "$(uname -m)" in
@@ -60,33 +64,54 @@ if [ -z "${NODE_MAJOR}" ] || [ "${NODE_MAJOR}" -lt 20 ]; then
     ln -sf "/usr/local/lib/nodejs/node-${NODE_VER}-linux-${NARCH}/bin/${bin}" "/usr/local/bin/${bin}"
   done
   rm -f /tmp/node.tar.xz
+  hash -r
 fi
+NODE_BIN=$(realpath "$(command -v node)")
 node -v
 
-log "Syncing repository"
-if [ -d "${APP_DIR}/.git" ]; then
-  git -C "${APP_DIR}" fetch --depth 1 origin "${BRANCH}"
-  git -C "${APP_DIR}" reset --hard "origin/${BRANCH}"
-  git -C "${APP_DIR}" clean -fd -e node_modules -e .next -e .venv
-else
-  git clone --depth 1 --branch "${BRANCH}" "${REPO_URL}" "${APP_DIR}"
-fi
+log "Staging $BRANCH at $EXPECTED_SHA"
+git check-ref-format --branch "$BRANCH" >/dev/null
+RELEASES="${APP_DIR}.releases"
+mkdir -p "$RELEASES"
+RELEASE=$(mktemp -d "$RELEASES/release.XXXXXXXX")
+trap 'rm -rf -- "$RELEASE"' EXIT
+git clone --depth 1 --single-branch --branch "$BRANCH" "$REPO_URL" "$RELEASE"
+cd "$RELEASE"
+[[ $(git rev-parse HEAD) == "$EXPECTED_SHA" ]] || fail "Remote branch differs from the checked commit"
+cmp -s "$SETUP" deploy/freestyle/setup.sh || fail "Setup script differs from the checked commit"
+
+log "Installing Python dependencies"
+python3 -m venv .venv
+.venv/bin/pip install --quiet --upgrade pip
+.venv/bin/pip install --quiet --no-cache-dir -r backend/requirements.txt
+
+# Start with an empty Turbopack cache. Keep backend secrets out of the
+# standalone output by installing .env only after the frontend is built.
+log "Building frontend"
+npm ci --no-audit --no-fund
+BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" \
+  NEXT_PUBLIC_SITE_URL="${SITE_URL}" \
+  npm run build
+cp -rT .next/static .next/standalone/.next/static
+cp -rT public .next/standalone/public
+mkdir -p .next/standalone/.next/cache
+chown -R "$APP_USER:$APP_GROUP" .next/standalone/.next
 
 log "Preparing persistent data dir ${DATA_DIR}"
 mkdir -p "${DATA_DIR}/uploads"
 # Seed the database from the copy tracked in the repo the first time only.
-if [ ! -f "${DATA_DIR}/blog.db" ] && [ -f "${APP_DIR}/backend/instance/blog.db" ]; then
-  cp "${APP_DIR}/backend/instance/blog.db" "${DATA_DIR}/blog.db"
+if [ ! -f "${DATA_DIR}/blog.db" ] && [ -f backend/instance/blog.db ]; then
+  cp backend/instance/blog.db "${DATA_DIR}/blog.db"
 fi
 
 log "Creating .env (kept out of git)"
 # A seed file (scp'd to the VM) wins over generating defaults.
 if [ -f "${ENV_SEED:-/root/portfolio.env}" ]; then
-  install -m 600 "${ENV_SEED:-/root/portfolio.env}" "${APP_DIR}/.env"
-  log "Installed ${APP_DIR}/.env from ${ENV_SEED:-/root/portfolio.env}"
-fi
-if [ ! -f "${APP_DIR}/.env" ]; then
-  cat >"${APP_DIR}/.env" <<EOF
+  install -m 600 "${ENV_SEED:-/root/portfolio.env}" .env
+elif [ -f "$APP_DIR/.env" ]; then
+  install -m 600 "$APP_DIR/.env" .env
+else
+  cat >.env <<EOF
 SECRET_KEY=$(python3 -c 'import secrets;print(secrets.token_urlsafe(48))')
 JWT_SECRET=$(python3 -c 'import secrets;print(secrets.token_urlsafe(48))')
 ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
@@ -96,57 +121,38 @@ UPLOAD_FOLDER=${DATA_DIR}/uploads
 CORS_ORIGINS=${SITE_URL},$(printf '%s' "${SITE_URL}" | sed 's#://#://www.#')
 MAX_UPLOAD_MB=10
 EOF
-  chmod 600 "${APP_DIR}/.env"
+  chmod 600 .env
   log "Wrote ${APP_DIR}/.env — edit it there to change admin credentials"
 fi
 
-log "Installing Python dependencies"
-[ -d "${APP_DIR}/.venv" ] || python3 -m venv "${APP_DIR}/.venv"
-"${APP_DIR}/.venv/bin/pip" install --quiet --upgrade pip
-"${APP_DIR}/.venv/bin/pip" install --quiet --no-cache-dir -r "${APP_DIR}/backend/requirements.txt"
+chown "$APP_USER:$APP_GROUP" .env
+chmod 755 "$RELEASE"
 
-log "Building frontend"
-cd "${APP_DIR}"
-# Turbopack keeps a persistent cache keyed by compiler version (.next/cache).
-# Building a new Next release on top of the previous one's cache emitted chunks
-# whose names collided with the old build's while their code no longer matched
-# the new module table; browsers then cached the mismatch for a year (the
-# "(0, n.useReducedMotion) is not a function" crash after 16.3.4 -> 16.5.1).
-# Always build from scratch: ~20s slower, no mixed artifacts.
-rm -rf .next
-npm ci --no-audit --no-fund
-BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" \
-  NEXT_PUBLIC_SITE_URL="${SITE_URL}" \
-  npm run build
-# next output:standalone ships its own server.js; static assets must be copied in.
-rm -rf .next/standalone/.next/static .next/standalone/public
-cp -r .next/static .next/standalone/.next/static
-[ -d public ] && cp -r public .next/standalone/public
-
-log "Handing ownership to ${APP_USER}"
-mkdir -p "${DATA_DIR}/uploads" "${APP_DIR}/.next/standalone/.next/cache"
-chown -R "${APP_USER}:${APP_USER}" "${APP_DIR}" "${DATA_DIR}"
-[ -f "${APP_DIR}/.env" ] && chmod 600 "${APP_DIR}/.env"
-
-log "Installing systemd units"
-sed -e "s#__APP_DIR__#${APP_DIR}#g" \
-  -e "s#__DATA_DIR__#${DATA_DIR}#g" \
-  -e "s#__BACKEND_PORT__#${BACKEND_PORT}#g" \
-  -e "s#__FRONTEND_PORT__#${FRONTEND_PORT}#g" \
-  -e "s#__SITE_URL__#${SITE_URL}#g" \
-  "${APP_DIR}/deploy/freestyle/portfolio-backend.service" >/etc/systemd/system/portfolio-backend.service
-sed -e "s#__APP_DIR__#${APP_DIR}#g" \
-  -e "s#__BACKEND_PORT__#${BACKEND_PORT}#g" \
-  -e "s#__FRONTEND_PORT__#${FRONTEND_PORT}#g" \
-  -e "s#__SITE_URL__#${SITE_URL}#g" \
-  "${APP_DIR}/deploy/freestyle/portfolio-frontend.service" >/etc/systemd/system/portfolio-frontend.service
-systemctl daemon-reload
-systemctl enable portfolio-backend portfolio-frontend >/dev/null
+log "Preparing systemd units"
+UNITS=/etc/systemd/system
+SERVICES=(portfolio-backend portfolio-frontend)
+STATE="$RELEASE/.deploy"
+mkdir -m 700 "$STATE"
+for service in "${SERVICES[@]}"; do
+  if [[ -f "$UNITS/$service.service" ]]; then
+    cp "$UNITS/$service.service" "$STATE/$service.old"
+  fi
+  sed -e "s#__APP_DIR__#$APP_DIR#g" \
+      -e "s#__DATA_DIR__#$DATA_DIR#g" \
+      -e "s#__APP_USER__#$APP_USER#g" \
+      -e "s#__APP_GROUP__#$APP_GROUP#g" \
+      -e "s#__NODE_BIN__#$NODE_BIN#g" \
+      -e "s#__BACKEND_PORT__#$BACKEND_PORT#g" \
+      -e "s#__FRONTEND_PORT__#$FRONTEND_PORT#g" \
+      -e "s#__SITE_URL__#$SITE_URL#g" \
+      "deploy/freestyle/$service.service" >"$STATE/$service.new"
+done
+install -m 0700 deploy/freestyle/run.sh /root/run.sh
 
 log "Installing daily backup (${BACKUP_DIR}, keep ${KEEP_DAYS:-14} days)"
 mkdir -p "${BACKUP_DIR}"
 chmod 700 "${BACKUP_DIR}"
-install -m 0755 "${APP_DIR}/deploy/freestyle/backup.sh" /usr/local/sbin/portfolio-backup
+install -m 0755 deploy/freestyle/backup.sh /usr/local/sbin/portfolio-backup
 cat >/etc/systemd/system/portfolio-backup.service <<EOF
 [Unit]
 Description=Back up the portfolio SQLite database and uploads
@@ -172,16 +178,74 @@ EOF
 systemctl daemon-reload
 systemctl enable --now portfolio-backup.timer >/dev/null
 
-systemctl restart portfolio-backend
-systemctl restart portfolio-frontend
+PREVIOUS=
+if [[ -L "$APP_DIR" ]]; then
+  PREVIOUS=$(realpath -e "$APP_DIR")
+elif [[ -d "$APP_DIR" ]]; then
+  # First upgrade from the original in-place checkout.
+  PREVIOUS="$RELEASES/legacy.${RELEASE##*.}"
+fi
+DATA_OWNER=$(stat -c '%u:%g' "$DATA_DIR")
+ln -s "$RELEASE" "$STATE/live"
+
+rollback() {
+  trap - EXIT
+  log "Activation failed. Restoring the previous deployment"
+  systemctl stop "${SERVICES[@]}" || true
+  if [[ -n "$PREVIOUS" ]]; then
+    ln -s "$PREVIOUS" "$STATE/previous"
+    mv -Tf "$STATE/previous" "$APP_DIR"
+  else
+    rm -f -- "$APP_DIR"
+  fi
+  for service in "${SERVICES[@]}"; do
+    if [[ -f "$STATE/$service.old" ]]; then
+      install -m 0644 "$STATE/$service.old" "$UNITS/$service.service"
+    else
+      systemctl disable "$service" || true
+      rm -f -- "$UNITS/$service.service"
+    fi
+  done
+  chown -R "$DATA_OWNER" "$DATA_DIR"
+  systemctl daemon-reload
+  if [[ -n "$PREVIOUS" ]]; then
+    systemctl restart "${SERVICES[@]}"
+  fi
+  rm -rf -- "$RELEASE"
+  exit 1
+}
+
+# Refuse a stale build even if the branch advanced while npm was running.
+[[ $(git rev-parse HEAD) == "$EXPECTED_SHA" ]] || fail "Build changed HEAD"
+tip=$(git ls-remote --exit-code origin "refs/heads/$BRANCH")
+[[ ${tip%%$'\t'*} == "$EXPECTED_SHA" ]] || fail "Remote branch moved during build"
+log "Activating $EXPECTED_SHA"
+if [[ -d "$APP_DIR" && ! -L "$APP_DIR" ]]; then
+  mv -T "$APP_DIR" "$PREVIOUS"
+fi
+trap rollback EXIT
+mv -Tf "$STATE/live" "$APP_DIR"
+chown -R "$APP_USER:$APP_GROUP" "$DATA_DIR"
+for service in "${SERVICES[@]}"; do
+  install -m 0644 "$STATE/$service.new" "$UNITS/$service.service"
+done
+systemctl daemon-reload
+systemctl enable "${SERVICES[@]}" >/dev/null
+systemctl restart "${SERVICES[@]}"
 
 log "Waiting for services"
 for i in $(seq 1 30); do
-  if curl -fsS "http://127.0.0.1:${FRONTEND_PORT}/" >/dev/null 2>&1 \
-    && curl -fsS "http://127.0.0.1:${BACKEND_PORT}/healthz" >/dev/null 2>&1; then
+  if curl -fsS --max-time 3 "http://127.0.0.1:${BACKEND_PORT}/readyz" >/dev/null 2>&1 \
+    && curl -fsS --max-time 3 "http://127.0.0.1:${FRONTEND_PORT}/" >/dev/null 2>&1 \
+    && curl -fsS --max-time 3 "http://127.0.0.1:${FRONTEND_PORT}/api/status" >/dev/null 2>&1; then
+    [[ $(git -C "$APP_DIR" rev-parse HEAD) == "$EXPECTED_SHA" ]] || fail "Unexpected live commit"
+    trap - EXIT
     log "Frontend on :${FRONTEND_PORT} and API on :${BACKEND_PORT} are up"
-    log "Deployed $(git -C "${APP_DIR}" rev-parse --short HEAD) on ${SITE_URL}"
-    curl -fsS "http://127.0.0.1:${BACKEND_PORT}/api/status" && echo
+    log "Deployed $EXPECTED_SHA on $SITE_URL"
+    # Only retire releases created by this script. Keep the original checkout.
+    if [[ "$PREVIOUS" == "$RELEASES"/release.???????? && -d "$PREVIOUS/.deploy" ]]; then
+      rm -rf -- "$PREVIOUS" || log "Could not retire $PREVIOUS"
+    fi
     exit 0
   fi
   sleep 2

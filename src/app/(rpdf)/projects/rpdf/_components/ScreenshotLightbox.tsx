@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useDirection } from "@base-ui/react/direction-provider";
 import { Dialog } from "@base-ui/react/dialog";
 import { Maximize2, X } from "lucide-react";
 import type { RpdfCopy } from "../_lib/content";
@@ -8,13 +9,15 @@ import type { RpdfCopy } from "../_lib/content";
 export function ScreenshotLightbox({ copy }: { copy: RpdfCopy }) {
   const { hero } = copy;
 
+  const dir = useDirection();
+
   return (
     <Dialog.Root>
       <Dialog.Trigger className="rp-frame-action">
         <Maximize2 className="size-3.5" aria-hidden="true" />
         {hero.viewFullSize}
       </Dialog.Trigger>
-      <Dialog.Portal>
+      <Dialog.Portal dir={dir}>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute" />
         <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 flex w-[min(1400px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-[22px] border border-border-strong bg-surface p-3 text-foreground shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9)] transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 sm:p-4">
           <div className="flex items-center justify-between gap-4">

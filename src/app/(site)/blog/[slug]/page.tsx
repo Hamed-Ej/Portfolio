@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { fetchPost, fetchAllSlugs, isRTL } from "@/lib/blog";
+import { pageMetadata } from "../../metadata";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -11,20 +12,16 @@ export async function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }, parent: ResolvingMetadata) {
   const { slug } = await params;
   const post = await fetchPost(slug);
-  if (!post) return { title: "Not found" };
-  return {
+  if (!post) notFound();
+  return pageMetadata(parent, {
+    path: `/blog/${encodeURIComponent(post.slug)}`,
     title: post.title,
     description: post.excerpt,
-    openGraph: {
-      title: post.title,
-      description: post.excerpt,
-      type: "article",
-      url: `/blog/${slug}`,
-    },
-  };
+    type: "article",
+  });
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {

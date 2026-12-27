@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -29,6 +29,7 @@ import {
   getCsrf,
   inputCls,
 } from '@/components/admin/ui';
+import { invalidateDashboard } from '@/components/admin/useDashboard';
 import type { Post } from '@/lib/blog';
 import { slugify } from '@/lib/utils';
 
@@ -37,73 +38,81 @@ type LangFilter = 'all' | 'en' | 'fa';
 type SortMode = 'updated' | 'created' | 'title';
 
 export default function AdminPosts() {
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<Post[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [langFilter, setLangFilter] = useState<LangFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('updated');
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyIds, setBusyIds] = useState<number[]>([]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const router = useRouter();
 
-  async function load() {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
+    setLoadFailed(false);
     try {
-      const res = await fetch('/api/admin/posts', { credentials: 'include' });
+      const res = await fetch('/api/admin/posts', { credentials: 'include', signal });
+      if (signal?.aborted) return;
       if (res.status === 401) {
-        router.push('/admin/login');
+        router.replace('/admin/login');
         return;
       }
       if (!res.ok) throw new Error('Failed to load posts.');
-      setPosts(await res.json());
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('Invalid post list.');
+      if (!signal?.aborted) setPosts(data);
+    } catch {
+      if (!signal?.aborted) setLoadFailed(true);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  async function runAction(id: number, action: () => Promise<void>) {
+    setBusyIds((ids) => [...ids, id]);
+    setNotice(null);
+    try {
+      await action();
     } catch (e) {
       setNotice({
         tone: 'danger',
-        text: e instanceof Error ? e.message : 'Failed to load posts.',
+        text: e instanceof Error ? e.message : 'Post action failed.',
       });
     } finally {
-      setLoading(false);
+      setBusyIds((ids) => ids.filter((busyId) => busyId !== id));
     }
   }
 
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function deletePost(post: Post) {
-    setBusyId(post.id);
-    setNotice(null);
-    try {
+  function deletePost(post: Post) {
+    return runAction(post.id, async () => {
       const res = await fetch(`/api/admin/posts/${post.id}`, {
         method: 'DELETE',
         credentials: 'include',
         headers: { 'X-CSRF-Token': getCsrf() },
       });
       if (res.status === 401) {
-        router.push('/admin/login');
+        router.replace('/admin/login');
         return;
       }
       if (!res.ok) throw new Error('Could not delete post.');
-      setPosts((prev) => prev.filter((row) => row.id !== post.id));
+      invalidateDashboard();
+      setPosts((prev) => prev?.filter((row) => row.id !== post.id) ?? null);
       setNotice({ tone: 'ok', text: `Deleted "${post.title}".` });
-    } catch (e) {
-      setNotice({
-        tone: 'danger',
-        text: e instanceof Error ? e.message : 'Delete failed.',
-      });
-    } finally {
-      setBusyId(null);
-    }
+    });
   }
 
-  async function toggleStatus(p: Post) {
+  function toggleStatus(p: Post) {
     const next = p.status === 'published' ? 'draft' : 'published';
-    setBusyId(p.id);
-    setNotice(null);
-    try {
+    return runAction(p.id, async () => {
       const res = await fetch(`/api/admin/posts/${p.id}/status`, {
         method: 'PATCH',
         credentials: 'include',
@@ -111,39 +120,32 @@ export default function AdminPosts() {
         body: JSON.stringify({ status: next }),
       });
       if (res.status === 401) {
-        router.push('/admin/login');
+        router.replace('/admin/login');
         return;
       }
       if (!res.ok) throw new Error('Status update failed.');
-      const updated = await res.json();
+      invalidateDashboard();
+      const updated = (await res.json()) as Post;
+      if (updated?.status !== next) throw new Error('Status update failed.');
       setPosts((prev) =>
-        prev.map((row) =>
+        prev?.map((row) =>
           row.id === p.id
             ? { ...row, status: updated.status, published_at: updated.published_at, updated_at: updated.updated_at }
             : row,
-        ),
+        ) ?? null,
       );
       setNotice({
         tone: 'ok',
         text: next === 'published' ? `Published "${p.title}".` : `Unpublished "${p.title}".`,
       });
-    } catch (e) {
-      setNotice({
-        tone: 'danger',
-        text: e instanceof Error ? e.message : 'Status update failed.',
-      });
-    } finally {
-      setBusyId(null);
-    }
+    });
   }
 
-  async function duplicatePost(p: Post) {
-    setBusyId(p.id);
-    setNotice(null);
-    try {
+  function duplicatePost(p: Post) {
+    return runAction(p.id, async () => {
       const detailRes = await fetch(`/api/admin/posts/${p.id}`, { credentials: 'include' });
       if (detailRes.status === 401) {
-        router.push('/admin/login');
+        router.replace('/admin/login');
         return;
       }
       if (!detailRes.ok) throw new Error('Could not read original post.');
@@ -165,21 +167,20 @@ export default function AdminPosts() {
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
         body: JSON.stringify(payload),
       });
+      if (createRes.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       if (!createRes.ok) {
         const errData = await createRes.json().catch(() => ({}));
         throw new Error(errData.error || 'Could not duplicate post.');
       }
+      invalidateDashboard();
       const created = (await createRes.json()) as Post;
-      setPosts((prev) => [created, ...prev]);
+      if (!created?.id) throw new Error('Could not read the new draft.');
+      setPosts((prev) => prev && [created, ...prev]);
       setNotice({ tone: 'ok', text: `Created draft copy "${created.title}".` });
-    } catch (e) {
-      setNotice({
-        tone: 'danger',
-        text: e instanceof Error ? e.message : 'Duplicate failed.',
-      });
-    } finally {
-      setBusyId(null);
-    }
+    });
   }
 
   async function copyLink(p: Post) {
@@ -193,12 +194,14 @@ export default function AdminPosts() {
     }
   }
 
-  const publishedCount = posts.filter((p) => p.status === 'published').length;
-  const draftCount = posts.length - publishedCount;
-  const enCount = posts.filter((p) => (p.lang || 'en') === 'en').length;
-  const faCount = posts.filter((p) => p.lang === 'fa').length;
+  const currentPosts = loading || loadFailed ? null : posts;
+  const publishedCount = currentPosts?.filter((p) => p.status === 'published').length;
+  const draftCount = currentPosts?.filter((p) => p.status === 'draft').length;
+  const enCount = currentPosts?.filter((p) => (p.lang || 'en') === 'en').length;
+  const faCount = currentPosts?.filter((p) => p.lang === 'fa').length;
 
   const visiblePosts = useMemo(() => {
+    if (!posts) return [];
     const q = query.trim().toLowerCase();
     const filtered = posts.filter((p) => {
       if (statusFilter === 'published' && p.status !== 'published') return false;
@@ -226,13 +229,15 @@ export default function AdminPosts() {
         description={
           loading
             ? 'Loading posts...'
-            : isFiltered
-              ? `Showing ${visiblePosts.length} of ${posts.length} posts`
-              : `${posts.length} total (${publishedCount} published, ${draftCount} drafts)`
+            : !currentPosts
+              ? 'Post counts unavailable'
+              : isFiltered
+                ? `Showing ${visiblePosts.length} of ${currentPosts.length} posts`
+                : `${currentPosts.length} total (${publishedCount} published, ${draftCount} drafts)`
         }
         actions={
           <>
-            <button type="button" onClick={load} disabled={loading} className={btnSecondary}>
+            <button type="button" onClick={() => load()} disabled={loading || busyIds.length > 0} className={btnSecondary}>
               <RefreshCw size={15} aria-hidden="true" />
               {loading ? 'Refreshing' : 'Refresh'}
             </button>
@@ -243,6 +248,14 @@ export default function AdminPosts() {
           </>
         }
       />
+
+      {loadFailed ? (
+        <div className="mb-5">
+          <Notice tone="danger">
+            {posts ? 'Refresh failed. Showing the previous post list.' : 'Failed to load posts. Try refreshing.'}
+          </Notice>
+        </div>
+      ) : null}
 
       {notice ? (
         <div className="mb-5">
@@ -285,9 +298,9 @@ export default function AdminPosts() {
             >
               {(
                 [
-                  { key: 'all', label: `All ${posts.length}` },
-                  { key: 'published', label: `Live ${publishedCount}` },
-                  { key: 'draft', label: `Drafts ${draftCount}` },
+                  { key: 'all', label: `All ${currentPosts?.length ?? '—'}` },
+                  { key: 'published', label: `Live ${publishedCount ?? '—'}` },
+                  { key: 'draft', label: `Drafts ${draftCount ?? '—'}` },
                 ] as const
               ).map((tab) => (
                 <button
@@ -317,8 +330,8 @@ export default function AdminPosts() {
               {(
                 [
                   { key: 'all', label: 'All' },
-                  { key: 'en', label: `EN ${enCount}` },
-                  { key: 'fa', label: `FA ${faCount}` },
+                  { key: 'en', label: `EN ${enCount ?? '—'}` },
+                  { key: 'fa', label: `FA ${faCount ?? '—'}` },
                 ] as const
               ).map((tab) => (
                 <button
@@ -356,7 +369,7 @@ export default function AdminPosts() {
         </div>
       </div>
 
-      {!loading && posts.length === 0 ? (
+      {currentPosts?.length === 0 ? (
         <EmptyState
           title="No posts yet"
           description="Create your first blog post in English or Persian."
@@ -369,7 +382,7 @@ export default function AdminPosts() {
         />
       ) : null}
 
-      {!loading && posts.length > 0 && visiblePosts.length === 0 ? (
+      {currentPosts && currentPosts.length > 0 && visiblePosts.length === 0 ? (
         <EmptyState
           title="No matching posts"
           description="Try clearing the search query or changing the status and language filters."
@@ -402,7 +415,7 @@ export default function AdminPosts() {
           <ul className="divide-y divide-[var(--admin-border)]">
             {visiblePosts.map((p) => {
               const rtl = p.lang === 'fa';
-              const isBusy = busyId === p.id;
+              const isBusy = loading || busyIds.includes(p.id);
               return (
                 <li
                   key={p.id}

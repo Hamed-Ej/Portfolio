@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Eye, Save, Upload, X } from 'lucide-react';
 import { MarkdownEditor } from './MarkdownEditor';
+import { isRecoverableDraft, type PostFormInitial } from './draft';
 import { Notice, PageHeader, btnPrimary, btnSecondary, getCsrf, inputCls } from './ui';
 import { slugify } from '@/lib/utils';
 
@@ -13,17 +14,6 @@ function isSafeCoverUrl(value: string): boolean {
   if (!v) return false;
   if (v.startsWith('/') && !v.startsWith('//')) return true;
   return v.startsWith('http://') || v.startsWith('https://');
-}
-
-export interface PostFormInitial {
-  id?: number;
-  title: string;
-  slug: string;
-  excerpt: string;
-  content_md: string;
-  cover_image?: string | null;
-  status: string;
-  lang?: string;
 }
 
 export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'new' | 'edit' }) {
@@ -37,27 +27,20 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
   const [lang, setLang] = useState(initial.lang || 'en');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState<'cover' | 'inline' | null>(null);
   const [savedAt, setSavedAt] = useState<string>('');
   // undefined while checking storage, null when autosave can resume.
   const [savedDraft, setSavedDraft] = useState<PostFormInitial | null>();
   const router = useRouter();
   const draftKey = `portfolio:draft:${mode}:${initial.id ?? 'new'}`;
+  const canSave = !saving && !uploading && savedDraft === null && !!title.trim();
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(draftKey);
       if (!raw) return setSavedDraft(null);
-      const parsed = JSON.parse(raw) as PostFormInitial;
-      const differs =
-        parsed.title !== initial.title ||
-        parsed.slug !== initial.slug ||
-        parsed.excerpt !== initial.excerpt ||
-        parsed.content_md !== initial.content_md ||
-        (parsed.cover_image || '') !== (initial.cover_image || '') ||
-        parsed.status !== (initial.status || 'draft') ||
-        (parsed.lang || 'en') !== (initial.lang || 'en');
-      setSavedDraft(differs ? parsed : null);
+      const parsed = JSON.parse(raw) as PostFormInitial | null;
+      setSavedDraft(isRecoverableDraft(parsed, initial) ? parsed : null);
     } catch {
       setSavedDraft(null);
     }
@@ -66,14 +49,19 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
 
   useEffect(() => {
     if (savedDraft !== null || saving) return;
+    const draft = { title, slug, excerpt, content_md: content, cover_image: cover, status, lang };
+    if (!isRecoverableDraft(draft, initial)) {
+      setSavedAt('');
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {
+        // Storage may be disabled.
+      }
+      return;
+    }
     const id = setTimeout(() => {
       try {
-        const hasContent = title || slug || excerpt || content || cover;
-        if (!hasContent) return;
-        localStorage.setItem(
-          draftKey,
-          JSON.stringify({ title, slug, excerpt, content_md: content, cover_image: cover, status, lang }),
-        );
+        localStorage.setItem(draftKey, JSON.stringify(draft));
         setSavedAt(
           new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
         );
@@ -82,21 +70,19 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
       }
     }, 500);
     return () => clearTimeout(id);
-  }, [draftKey, savedDraft, saving, title, slug, excerpt, content, cover, status, lang]);
+  }, [draftKey, savedDraft, saving, title, slug, excerpt, content, cover, status, lang, initial]);
 
-  // Ctrl+S / Cmd+S shortcut to save
+  const saveFromShortcut = useEffectEvent(save);
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        if (!uploading && !saving && savedDraft === null && title.trim()) {
-          save();
-        }
+        saveFromShortcut();
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, []);
 
   function restoreDraft() {
     if (!savedDraft) return;
@@ -125,8 +111,9 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
     if (autoSlug) setSlug(slugify(v));
   }
 
-  async function uploadFile(file: File) {
-    setUploading(true);
+  async function uploadFile(file: File, target: 'cover' | 'inline') {
+    if (uploading || saving) return;
+    setUploading(target);
     setErr('');
     try {
       const fd = new FormData();
@@ -140,16 +127,18 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
       if (res.status === 401) throw new Error('Session expired. Please sign in again.');
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Upload failed.');
-      setCover(data.url);
+      if (!data.url) throw new Error('Upload did not return an image URL.');
+      if (target === 'cover') setCover(data.url);
+      return data.url as string;
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Upload error.');
     } finally {
-      setUploading(false);
+      setUploading(null);
     }
   }
 
   async function save() {
-    if (uploading || saving || savedDraft !== null) return;
+    if (!canSave) return;
     setErr('');
     setSaving(true);
     try {
@@ -204,7 +193,7 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
             <button
               type="button"
               onClick={save}
-              disabled={saving || uploading || savedDraft !== null || !title.trim()}
+              disabled={!canSave}
               className={btnPrimary}
             >
               <Save size={15} aria-hidden="true" />
@@ -248,7 +237,10 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
         </div>
       ) : null}
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+      <fieldset
+        disabled={saving || savedDraft !== null}
+        className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start"
+      >
         {/* Main editor column */}
         <div className="space-y-5 min-w-0">
           <div>
@@ -296,6 +288,8 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
             <MarkdownEditor
               value={content}
               onChange={setContent}
+              uploading={uploading}
+              uploadImage={(file) => uploadFile(file, 'inline')}
               placeholder={lang === 'fa' ? '# سلام\n\nاینجا بنویسید...' : '# Heading\n\nStart writing...'}
               dir={lang === 'fa' ? 'rtl' : 'ltr'}
             />
@@ -341,7 +335,10 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
               </label>
               <button
                 type="button"
-                onClick={() => setAutoSlug((v) => !v)}
+                onClick={() => {
+                  if (!autoSlug) setSlug(slugify(title));
+                  setAutoSlug(!autoSlug);
+                }}
                 className="text-xs font-medium text-[var(--admin-muted)] hover:text-foreground underline underline-offset-4 cursor-pointer"
               >
                 {autoSlug ? 'Auto from title' : 'Manual'}
@@ -370,30 +367,33 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
               <input
                 id="post-cover"
                 value={cover}
+                disabled={uploading === 'cover'}
                 onChange={(e) => setCover(e.target.value)}
                 placeholder="/uploads/... or https://..."
                 className={`${inputCls} font-mono text-xs`}
               />
               <div className="flex items-center gap-2">
-                <label className={`${btnSecondary} flex-1 text-xs py-1.5`}>
+                <label className={`${btnSecondary} flex-1 text-xs py-1.5 focus-within:outline-2 focus-within:outline-offset-2`}>
                   <Upload size={14} aria-hidden="true" />
-                  <span>{uploading ? 'Uploading...' : 'Upload image'}</span>
+                  <span>{uploading === 'cover' ? 'Uploading...' : 'Upload image'}</span>
                   <input
                     type="file"
                     accept="image/*"
-                    className="hidden"
+                    className="sr-only"
+                    aria-label="Upload cover image"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
-                      if (f) uploadFile(f);
+                      if (f) uploadFile(f, 'cover');
                       e.target.value = '';
                     }}
-                    disabled={uploading}
+                    disabled={!!uploading}
                   />
                 </label>
                 {cover ? (
                   <button
                     type="button"
                     onClick={() => setCover('')}
+                    disabled={uploading === 'cover'}
                     aria-label="Remove cover image"
                     className={`${btnSecondary} px-2.5 py-1.5 text-xs`}
                   >
@@ -421,7 +421,7 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
             <button
               type="button"
               onClick={save}
-              disabled={saving || uploading || savedDraft !== null || !title.trim()}
+              disabled={!canSave}
               className={`${btnPrimary} w-full`}
             >
               {saving
@@ -443,7 +443,7 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
             </button>
           </div>
         </aside>
-      </div>
+      </fieldset>
     </div>
   );
 }

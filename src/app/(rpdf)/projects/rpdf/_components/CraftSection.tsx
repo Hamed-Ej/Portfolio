@@ -23,14 +23,14 @@ export function CraftSection({ copy }: { copy: RpdfCopy }) {
                 <p className="rp-arch-eyebrow">{craft.typical.eyebrow}</p>
                 <h3 className="rp-arch-title">{craft.typical.title}</h3>
               </div>
-              <div className="rp-arch-layers" aria-hidden="true">
+              <ol className="rp-arch-layers">
                 {craft.typical.layers.map((layer, index) => (
-                  <div key={layer} className="rp-layer">
+                  <li key={layer} className="rp-layer">
                     <span>{layer}</span>
-                    <span className="rp-layer-tag">{String(index + 1).padStart(2, "0")}</span>
-                  </div>
+                    <span className="rp-layer-tag" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </div>
 
             <div className="rp-arch rp-arch-native">
@@ -38,14 +38,14 @@ export function CraftSection({ copy }: { copy: RpdfCopy }) {
                 <p className="rp-arch-eyebrow rp-arch-eyebrow-accent">{craft.native.eyebrow}</p>
                 <h3 className="rp-arch-title">{craft.native.title}</h3>
               </div>
-              <div className="rp-arch-layers" aria-hidden="true">
+              <ol className="rp-arch-layers">
                 {craft.native.layers.map((layer, index) => (
-                  <div key={layer} className="rp-layer">
+                  <li key={layer} className="rp-layer">
                     <span>{layer}</span>
-                    <span className="rp-layer-tag">{String(index + 1).padStart(2, "0")}</span>
-                  </div>
+                    <span className="rp-layer-tag" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </div>
           </div>
 

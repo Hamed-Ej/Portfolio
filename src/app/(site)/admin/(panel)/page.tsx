@@ -38,30 +38,12 @@ import type { Post } from '@/lib/blog';
 export default function AdminOverview() {
   const router = useRouter();
   const { dash, loading, dashErr, hist, refresh } = useLiveDashboard();
-  const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [togglingIds, setTogglingIds] = useState<number[]>([]);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
-
-  const server = dash?.server;
-  const site = dash?.site;
-  const published = site?.posts_published ?? 0;
-  const drafts = site?.posts_draft ?? 0;
-  const total = site?.posts_total ?? 0;
-  const { usedPct: memPct } = calcMemory(server?.memory);
-  const diskPct =
-    server?.disk && server.disk.total_bytes > 0
-      ? (server.disk.used_bytes / server.disk.total_bytes) * 100
-      : null;
-  const loadPct =
-    server?.load_average && server.cpu_count
-      ? Math.min(100, (server.load_average[0] / server.cpu_count) * 100)
-      : null;
-
-  const activeAlerts =
-    dash?.health.issues.filter((i) => i.level === 'warning' || i.level === 'critical') ?? [];
 
   async function toggleStatus(post: Post) {
     const next = post.status === 'published' ? 'draft' : 'published';
-    setTogglingId(post.id);
+    setTogglingIds((ids) => [...ids, post.id]);
     setNotice(null);
     try {
       const res = await fetch(`/api/admin/posts/${post.id}/status`, {
@@ -71,7 +53,7 @@ export default function AdminOverview() {
         body: JSON.stringify({ status: next }),
       });
       if (res.status === 401) {
-        router.push('/admin/login');
+        router.replace('/admin/login');
         return;
       }
       if (!res.ok) throw new Error('Could not update post status.');
@@ -79,19 +61,19 @@ export default function AdminOverview() {
         tone: 'ok',
         text: next === 'published' ? `Published "${post.title}".` : `Moved "${post.title}" back to drafts.`,
       });
-      refresh();
+      await refresh();
     } catch (e) {
       setNotice({
         tone: 'danger',
         text: e instanceof Error ? e.message : 'Status update failed.',
       });
     } finally {
-      setTogglingId(null);
+      setTogglingIds((ids) => ids.filter((id) => id !== post.id));
     }
   }
 
-  return (
-    <div>
+  const header = (
+    <>
       <PageHeader
         title="Overview"
         description={
@@ -125,7 +107,7 @@ export default function AdminOverview() {
         </div>
       ) : null}
 
-      {dashErr && !dash ? (
+      {dashErr ? (
         <div className="mb-5">
           <Notice tone="warn">
             {dashErr} You can still manage posts from the{' '}
@@ -137,59 +119,80 @@ export default function AdminOverview() {
         </div>
       ) : null}
 
-      {/* Inline summary strip */}
-      {dash && site && server ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--admin-border)] rounded-[10px] border border-[var(--admin-border)] overflow-hidden mb-6">
-          <Link href="/admin/posts" className="bg-background px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface)]">
-            <div className="text-xs text-[var(--admin-muted)]">Total posts</div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold font-mono tabular-nums tracking-tight">{total}</span>
-              <span className="text-xs text-[var(--admin-faint)] font-mono tabular-nums">
-                {published} live / {drafts} draft
-              </span>
-            </div>
-          </Link>
-          <Link href="/admin/site" className="bg-background px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface)]">
-            <div className="text-xs text-[var(--admin-muted)]">Uploads</div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold font-mono tabular-nums tracking-tight">
-                {site.uploads_count}
-              </span>
-              <span className="text-xs text-[var(--admin-faint)] font-mono tabular-nums">
-                {formatBytes(site.uploads_bytes)}
-              </span>
-            </div>
-          </Link>
-          <Link href="/admin/server" className="bg-background px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface)]">
-            <div className="text-xs text-[var(--admin-muted)]">Uptime (7d)</div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold font-mono tabular-nums tracking-tight">
-                {dash.uptime.uptime_7d_percent.toFixed(1)}%
-              </span>
-              <span className="text-xs text-[var(--admin-faint)] font-mono tabular-nums">
-                {dash.uptime.boots_7d} boot{dash.uptime.boots_7d === 1 ? '' : 's'}
-              </span>
-            </div>
-          </Link>
-          <Link href="/admin/server" className="bg-background px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface)]">
-            <div className="text-xs text-[var(--admin-muted)]">Server health</div>
-            <div className="mt-1.5 flex items-center gap-2">
-              <StatusBadge
-                status={dash.health.status}
-                label={
-                  dash.health.status === 'ok'
-                    ? 'Healthy'
-                    : `${activeAlerts.length} alert${activeAlerts.length === 1 ? '' : 's'}`
-                }
-              />
-            </div>
-          </Link>
-        </div>
-      ) : loading ? (
+      {loading && !dash ? (
         <div className="h-[78px] rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface)] mb-6 flex items-center px-4 text-sm text-[var(--admin-muted)]">
           Loading dashboard...
         </div>
       ) : null}
+    </>
+  );
+
+  if (!dash) return <div>{header}</div>;
+
+  const { server, site } = dash;
+  const { posts_published: published, posts_draft: drafts, posts_total: total } = site;
+  const { usedPct: memPct } = calcMemory(server.memory);
+  const diskPct =
+    server.disk && server.disk.total_bytes > 0
+      ? (server.disk.used_bytes / server.disk.total_bytes) * 100
+      : null;
+  const loadPct =
+    server.load_average && server.cpu_count
+      ? Math.min(100, (server.load_average[0] / server.cpu_count) * 100)
+      : null;
+  const activeAlerts = dash.health.issues.filter((i) => i.level === 'warning' || i.level === 'critical');
+
+  return (
+    <div>
+      {header}
+
+      {/* Inline summary strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--admin-border)] rounded-[10px] border border-[var(--admin-border)] overflow-hidden mb-6">
+        <Link href="/admin/posts" className="bg-background px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface)]">
+          <div className="text-xs text-[var(--admin-muted)]">Total posts</div>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-bold font-mono tabular-nums tracking-tight">{total}</span>
+            <span className="text-xs text-[var(--admin-faint)] font-mono tabular-nums">
+              {published} live / {drafts} draft
+            </span>
+          </div>
+        </Link>
+        <Link href="/admin/site" className="bg-background px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface)]">
+          <div className="text-xs text-[var(--admin-muted)]">Uploads</div>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-bold font-mono tabular-nums tracking-tight">
+              {site.uploads_count ?? '—'}
+            </span>
+            <span className="text-xs text-[var(--admin-faint)] font-mono tabular-nums">
+              {formatBytes(site.uploads_bytes)}
+            </span>
+          </div>
+        </Link>
+        <Link href="/admin/server" className="bg-background px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface)]">
+          <div className="text-xs text-[var(--admin-muted)]">Uptime (7d)</div>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-bold font-mono tabular-nums tracking-tight">
+              {dash.uptime.uptime_7d_percent.toFixed(1)}%
+            </span>
+            <span className="text-xs text-[var(--admin-faint)] font-mono tabular-nums">
+              {dash.uptime.boots_7d} boot{dash.uptime.boots_7d === 1 ? '' : 's'}
+            </span>
+          </div>
+        </Link>
+        <Link href="/admin/server" className="bg-background px-4 py-3.5 transition-colors hover:bg-[var(--admin-surface)]">
+          <div className="text-xs text-[var(--admin-muted)]">Server health</div>
+          <div className="mt-1.5 flex items-center gap-2">
+            <StatusBadge
+              status={dash.health.status}
+              label={
+                dash.health.status === 'ok'
+                  ? 'Healthy'
+                  : `${activeAlerts.length} alert${activeAlerts.length === 1 ? '' : 's'}`
+              }
+            />
+          </div>
+        </Link>
+      </div>
 
       {/* Active server alerts surfaced directly when present */}
       {activeAlerts.length > 0 ? (
@@ -233,7 +236,7 @@ export default function AdminOverview() {
             </Link>
           }
         >
-          {site && site.recent_posts.length > 0 ? (
+          {site.recent_posts.length > 0 ? (
             <ul className="divide-y divide-[var(--admin-border)]">
               {site.recent_posts.map((p) => (
                 <li
@@ -262,10 +265,10 @@ export default function AdminOverview() {
                     <button
                       type="button"
                       onClick={() => toggleStatus(p)}
-                      disabled={togglingId === p.id}
+                      disabled={togglingIds.includes(p.id)}
                       className={`${btnGhost} text-xs`}
                     >
-                      {togglingId === p.id
+                      {togglingIds.includes(p.id)
                         ? 'Updating...'
                         : p.status === 'published'
                           ? 'Unpublish'
@@ -334,7 +337,7 @@ export default function AdminOverview() {
             <BarRow
               label="Load (1m)"
               display={
-                server?.load_average
+                server.load_average
                   ? `${server.load_average[0].toFixed(2)}${server.cpu_count ? ` / ${server.cpu_count}` : ''}`
                   : '—'
               }
@@ -363,7 +366,7 @@ export default function AdminOverview() {
             <MetricHistoryChart
               values={hist}
               label="Load average"
-              threshold={server?.cpu_count ?? null}
+              threshold={server.cpu_count}
               heightClass="h-14"
             />
           </div>
@@ -377,7 +380,7 @@ export default function AdminOverview() {
           action={<span className="text-xs text-[var(--admin-faint)]">Last 12 months</span>}
           className="lg:col-span-2"
         >
-          <ActivityChart data={site?.posts_by_month ?? []} />
+          <ActivityChart data={site.posts_by_month} />
         </Panel>
 
         <Panel
@@ -406,30 +409,28 @@ export default function AdminOverview() {
             <div className="pt-4 border-t border-[var(--admin-border)]">
               <div className="text-xs text-[var(--admin-muted)] mb-2">Language</div>
               <SegmentedBar
-                label={`${site?.posts_by_lang.en ?? 0} English and ${site?.posts_by_lang.fa ?? 0} Persian posts`}
+                label={`${site.posts_by_lang.en} English and ${site.posts_by_lang.fa} Persian posts`}
                 items={[
-                  { key: 'en', label: 'English', count: site?.posts_by_lang.en ?? 0, colorClass: 'bg-foreground' },
-                  { key: 'fa', label: 'Persian', count: site?.posts_by_lang.fa ?? 0, colorClass: 'bg-[var(--admin-muted)]' },
+                  { key: 'en', label: 'English', count: site.posts_by_lang.en, colorClass: 'bg-foreground' },
+                  { key: 'fa', label: 'Persian', count: site.posts_by_lang.fa, colorClass: 'bg-[var(--admin-muted)]' },
                 ]}
               />
             </div>
 
-            {site ? (
-              <div className="pt-4 border-t border-[var(--admin-border)] space-y-2 text-sm">
-                <div className="flex justify-between gap-3">
-                  <span className="text-[var(--admin-muted)]">Cover images</span>
-                  <span className="font-mono text-[13px] tabular-nums">
-                    {site.posts_with_cover} / {total}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-[var(--admin-muted)]">Latest published</span>
-                  <span className="font-mono text-[13px] tabular-nums">
-                    {site.latest_published_at ? formatRelativeTime(site.latest_published_at) : 'None yet'}
-                  </span>
-                </div>
+            <div className="pt-4 border-t border-[var(--admin-border)] space-y-2 text-sm">
+              <div className="flex justify-between gap-3">
+                <span className="text-[var(--admin-muted)]">Cover images</span>
+                <span className="font-mono text-[13px] tabular-nums">
+                  {site.posts_with_cover} / {total}
+                </span>
               </div>
-            ) : null}
+              <div className="flex justify-between gap-3">
+                <span className="text-[var(--admin-muted)]">Latest published</span>
+                <span className="font-mono text-[13px] tabular-nums">
+                  {site.latest_published_at ? formatRelativeTime(site.latest_published_at) : 'None yet'}
+                </span>
+              </div>
+            </div>
           </div>
         </Panel>
       </div>

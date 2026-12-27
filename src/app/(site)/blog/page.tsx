@@ -1,19 +1,30 @@
-import type { Metadata } from "next";
+import type { ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchPosts, isRTL } from "@/lib/blog";
+import { pageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description: "Hamed Ejbari writes about software development, health, and teaching.",
+type BlogProps = {
+  searchParams: Promise<{ page?: string | string[] }>;
 };
 
-export default async function BlogPage({ searchParams }: {
-  searchParams: Promise<{ page?: string | string[] }>;
-}) {
+async function pageNumber(searchParams: BlogProps["searchParams"]) {
   const raw = (await searchParams).page ?? "1";
   if (typeof raw !== "string" || !/^[1-9]\d{0,9}$/.test(raw)) notFound();
-  const page = Number(raw);
+  return Number(raw);
+}
+
+export async function generateMetadata({ searchParams }: BlogProps, parent: ResolvingMetadata) {
+  const page = await pageNumber(searchParams);
+  return pageMetadata(parent, {
+    path: page === 1 ? "/blog" : `/blog?page=${page}`,
+    title: page === 1 ? "Blog" : `Blog – Page ${page}`,
+    description: "Hamed Ejbari writes about software development, health, and teaching.",
+  });
+}
+
+export default async function BlogPage({ searchParams }: BlogProps) {
+  const page = await pageNumber(searchParams);
   const { posts, hasNext } = await fetchPosts(page);
   if (page > 1 && !posts.length) notFound();
   return (

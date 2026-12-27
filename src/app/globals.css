@@ -137,9 +137,13 @@ a {
 .prose :where(h1,h2,h3):not(:where([class~="not-prose"] *)) { font-weight: 800; letter-spacing: -0.02em; color: var(--foreground); margin: 2em 0 0.6em; }
 .prose :where(a):not(:where([class~="not-prose"] *)) { color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; }
 .prose :where(code):not(:where([class~="not-prose"] *)) { background: var(--gray-100); padding: 0.15em 0.35em; font-size: 0.875em; }
-.dark .prose :where(code):not(:where([class~="not-prose"] *)) { background: var(--gray-100); }
 .prose :where(pre):not(:where([class~="not-prose"] *)) { background: var(--gray-900); color: var(--gray-50); padding: 1em; overflow-x: auto; border: 1px solid var(--border); }
-.dark .prose :where(pre):not(:where([class~="not-prose"] *)) { background: var(--gray-900); color: var(--gray-50); }
+.prose :where(pre code):not(:where([class~="not-prose"] *)) { background: transparent; color: inherit; padding: 0; }
+.prose :where(ul, ol):not(:where([class~="not-prose"] *)) { padding-inline-start: 2em; margin-block: 1em; }
+.prose :where(ul):not(:where([class~="not-prose"] *)) { list-style-type: disc; }
+.prose :where(ol):not(:where([class~="not-prose"] *)) { list-style-type: decimal; }
+.prose :where(li ul):not(:where([class~="not-prose"] *)) { list-style-type: circle; margin-block: 0.25em; }
+.prose :where(li ol):not(:where([class~="not-prose"] *)) { list-style-type: lower-alpha; margin-block: 0.25em; }
 .prose :where(blockquote):not(:where([class~="not-prose"] *)) { border-left: 2px solid var(--foreground); padding-left: 1em; color: var(--muted); }
 .prose :where(img):not(:where([class~="not-prose"] *)) { border: 1px solid var(--border); }
 

@@ -12,6 +12,7 @@ import {
   btnSecondary,
   getCsrf,
 } from '@/components/admin/ui';
+import { invalidateDashboard } from '@/components/admin/useDashboard';
 import { isRTL, type Post } from '@/lib/blog';
 
 export default function AdminPostPreview() {
@@ -32,7 +33,7 @@ export default function AdminPostPreview() {
         const res = await fetch(`/api/admin/posts/${params.id}`, { credentials: 'include' });
         if (cancelled) return;
         if (res.status === 401) {
-          router.push('/admin/login');
+          router.replace('/admin/login');
           return;
         }
         if (!res.ok) {
@@ -55,6 +56,7 @@ export default function AdminPostPreview() {
     if (!post) return;
     const next = post.status === 'published' ? 'draft' : 'published';
     setToggling(true);
+    setErr('');
     try {
       const res = await fetch(`/api/admin/posts/${post.id}/status`, {
         method: 'PATCH',
@@ -63,17 +65,18 @@ export default function AdminPostPreview() {
         body: JSON.stringify({ status: next }),
       });
       if (res.status === 401) {
-        router.push('/admin/login');
+        router.replace('/admin/login');
         return;
       }
-      if (!res.ok) {
-        setErr('Could not update post status.');
-        return;
-      }
-      const updated = await res.json();
+      if (!res.ok) throw new Error();
+      invalidateDashboard();
+      const updated = (await res.json()) as Post;
+      if (updated?.status !== next) throw new Error();
       setPost((prev) =>
-        prev ? { ...prev, status: updated.status, published_at: updated.published_at } : prev,
+        prev?.id === post.id ? { ...prev, status: updated.status, published_at: updated.published_at } : prev,
       );
+    } catch {
+      setErr('Could not update post status.');
     } finally {
       setToggling(false);
     }

@@ -112,6 +112,14 @@ def _record_metric_sample(now):
         return
 
     ct, ci, mem_pct, load_1m, rx, tx = _read_raw_counters()
+    # Serialize the final eligibility check with the insert. A no-op UPDATE
+    # takes a writer lock on SQLite and a row lock on PostgreSQL.
+    db.session.execute(
+        db.update(ServerState).where(ServerState.id == 1).values(id=ServerState.id)
+    )
+    if MetricSample.query.filter(MetricSample.created_at > now - SAMPLE_INTERVAL).first():
+        db.session.rollback()
+        return
     cpu_pct = rx_bps = tx_bps = None
     if _prev_raw is not None:
         prev_ts, p_ct, p_ci, p_rx, p_tx = _prev_raw

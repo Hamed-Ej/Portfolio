@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
   Check,
@@ -46,12 +47,15 @@ const QUICK_LINKS = [
 ];
 
 export default function AdminSite() {
+  const router = useRouter();
   const { dash, loading, dashErr, refresh } = useLiveDashboard(30000);
-  const [uploads, setUploads] = useState<UploadItem[]>([]);
+  const [uploads, setUploads] = useState<UploadItem[] | null>(null);
   const [uploadsLoading, setUploadsLoading] = useState(true);
+  const [uploadsFailed, setUploadsFailed] = useState(false);
+  const uploadsRequest = useRef<AbortController | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState('');
-  const [deletingName, setDeletingName] = useState('');
+  const [deletingNames, setDeletingNames] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [uploadFilter, setUploadFilter] = useState<UploadFilter>('all');
@@ -59,28 +63,43 @@ export default function AdminSite() {
   const server = dash?.server;
   const site = dash?.site;
 
-  async function loadUploads() {
+  const loadUploads = useCallback(async () => {
+    uploadsRequest.current?.abort();
+    const controller = new AbortController();
+    uploadsRequest.current = controller;
+    const { signal } = controller;
     setUploadsLoading(true);
+    setUploadsFailed(false);
     try {
-      const res = await fetch('/api/admin/uploads', { credentials: 'include' });
+      const res = await fetch('/api/admin/uploads', { credentials: 'include', signal });
+      if (signal.aborted) return;
+      if (res.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       if (!res.ok) throw new Error('Failed to load uploads.');
-      setUploads((await res.json()) as UploadItem[]);
-    } catch (e) {
-      setNotice({
-        tone: 'danger',
-        text: e instanceof Error ? e.message : 'Uploads list unavailable.',
-      });
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('Invalid uploads list.');
+      if (!signal.aborted) setUploads(data);
+    } catch {
+      if (!signal.aborted) setUploadsFailed(true);
     } finally {
-      setUploadsLoading(false);
+      if (!signal.aborted) {
+        uploadsRequest.current = null;
+        setUploadsLoading(false);
+      }
     }
-  }
+  }, [router]);
 
   useEffect(() => {
-    loadUploads();
-  }, []);
+    void loadUploads();
+    return () => uploadsRequest.current?.abort();
+  }, [loadUploads]);
 
   async function handleUpload(file: File) {
+    if (uploading) return;
     setUploading(true);
+    setDragActive(false);
     setNotice(null);
     try {
       const fd = new FormData();
@@ -91,11 +110,17 @@ export default function AdminSite() {
         headers: { 'X-CSRF-Token': getCsrf() },
         body: fd,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Upload failed.');
+      if (res.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Upload failed.');
+      }
       setNotice({ tone: 'ok', text: `Uploaded "${file.name}".` });
+      void refresh();
       await loadUploads();
-      refresh();
     } catch (e) {
       setNotice({
         tone: 'danger',
@@ -117,7 +142,7 @@ export default function AdminSite() {
   }
 
   async function removeUpload(item: UploadItem) {
-    setDeletingName(item.name);
+    setDeletingNames((names) => [...names, item.name]);
     setNotice(null);
     try {
       const res = await fetch(`/api/admin/uploads/${encodeURIComponent(item.name)}`, {
@@ -125,11 +150,17 @@ export default function AdminSite() {
         credentials: 'include',
         headers: { 'X-CSRF-Token': getCsrf() },
       });
+      if (res.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
         throw new Error(d.error || 'Delete failed.');
       }
-      setUploads((prev) => prev.filter((u) => u.name !== item.name));
+      setUploads((prev) => prev?.filter((u) => u.name !== item.name) ?? null);
+      // A pending refresh (including one after an upload) may still contain this file.
+      if (uploadsRequest.current) void loadUploads();
       setNotice({ tone: 'ok', text: `Deleted "${item.name}".` });
       refresh();
     } catch (e) {
@@ -138,17 +169,17 @@ export default function AdminSite() {
         text: e instanceof Error ? e.message : 'Delete failed.',
       });
     } finally {
-      setDeletingName('');
+      setDeletingNames((names) => names.filter((name) => name !== item.name));
     }
   }
 
-  const usedCount = uploads.filter((u) => u.used_in.length > 0).length;
-  const unusedCount = uploads.length - usedCount;
-  const unusedBytes = uploads
-    .filter((u) => u.used_in.length === 0)
-    .reduce((sum, u) => sum + u.size_bytes, 0);
+  const currentUploads = uploadsLoading || uploadsFailed ? null : uploads;
+  const unused = currentUploads?.filter((u) => u.used_in.length === 0);
+  const usedCount = currentUploads && unused ? currentUploads.length - unused.length : null;
+  const unusedBytes = unused?.reduce((sum, u) => sum + u.size_bytes, 0);
 
   const visibleUploads = useMemo(() => {
+    if (!uploads) return [];
     if (uploadFilter === 'used') return uploads.filter((u) => u.used_in.length > 0);
     if (uploadFilter === 'unused') return uploads.filter((u) => u.used_in.length === 0);
     return uploads;
@@ -182,7 +213,7 @@ export default function AdminSite() {
         </div>
       ) : null}
 
-      {dashErr && !dash ? (
+      {dashErr ? (
         <div className="mb-5">
           <Notice tone="warn">{dashErr}</Notice>
         </div>
@@ -220,10 +251,10 @@ export default function AdminSite() {
             <InfoRow label="File" mono>{server.database.file ?? '—'}</InfoRow>
             <InfoRow label="Database size" mono>{formatBytes(server.database.size_bytes)}</InfoRow>
             <InfoRow label="Uploads" mono>
-              {site.uploads_count} files ({formatBytes(site.uploads_bytes)})
+              {site.uploads_count === null ? 'Unavailable' : `${site.uploads_count} files (${formatBytes(site.uploads_bytes)})`}
             </InfoRow>
             <InfoRow label="Unused storage" mono>
-              {unusedCount} files ({formatBytes(unusedBytes)})
+              {unused ? `${unused.length} files (${formatBytes(unusedBytes)})` : '—'}
             </InfoRow>
             <InfoRow label="Snapshot" mono>{formatDateTime(dash.generated_at)}</InfoRow>
           </Panel>
@@ -264,9 +295,9 @@ export default function AdminSite() {
             >
               {(
                 [
-                  { key: 'all', label: `All ${uploads.length}` },
-                  { key: 'used', label: `Used ${usedCount}` },
-                  { key: 'unused', label: `Unused ${unusedCount}` },
+                  { key: 'all', label: `All ${currentUploads?.length ?? '—'}` },
+                  { key: 'used', label: `Used ${usedCount ?? '—'}` },
+                  { key: 'unused', label: `Unused ${unused?.length ?? '—'}` },
                 ] as const
               ).map((tab) => (
                 <button
@@ -284,13 +315,13 @@ export default function AdminSite() {
                 </button>
               ))}
             </div>
-            <label className={`${btnPrimary} py-1.5 text-xs`}>
+            <label className={`${btnPrimary} py-1.5 text-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--signal)] has-disabled:opacity-50`}>
               <Upload size={14} aria-hidden="true" />
               <span>{uploading ? 'Uploading...' : 'Upload'}</span>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif"
-                className="hidden"
+                className="sr-only"
                 disabled={uploading}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -306,12 +337,13 @@ export default function AdminSite() {
         <div
           onDragOver={(e) => {
             e.preventDefault();
-            setDragActive(true);
+            if (!uploading) setDragActive(true);
           }}
           onDragLeave={() => setDragActive(false)}
           onDrop={(e) => {
             e.preventDefault();
             setDragActive(false);
+            if (uploading) return;
             const file = e.dataTransfer.files?.[0];
             if (file) handleUpload(file);
           }}
@@ -326,14 +358,22 @@ export default function AdminSite() {
             : 'Drop a PNG, JPEG, WebP, or GIF image here to upload directly.'}
         </div>
 
-        {!uploadsLoading && uploads.length === 0 ? (
+        {uploadsFailed ? (
+          <Notice tone="danger">
+            {uploads ? 'Refresh failed. Showing the previous uploads list.' : 'Failed to load uploads. Try refreshing.'}
+          </Notice>
+        ) : uploadsLoading ? (
+          <div role="status" className="text-sm text-[var(--admin-muted)]">Loading uploads...</div>
+        ) : null}
+
+        {currentUploads?.length === 0 ? (
           <EmptyState
             title="No uploaded files yet"
             description="Images uploaded from the post editor or above appear here."
           />
         ) : null}
 
-        {!uploadsLoading && uploads.length > 0 && visibleUploads.length === 0 ? (
+        {currentUploads && currentUploads.length > 0 && visibleUploads.length === 0 ? (
           <EmptyState
             title={uploadFilter === 'unused' ? 'No unused uploads' : 'No referenced uploads'}
             description="Every uploaded file is accounted for under this filter."
@@ -416,7 +456,7 @@ export default function AdminSite() {
                       compact
                       label="Delete"
                       confirmLabel={u.used_in.length > 0 ? 'Delete anyway' : 'Confirm'}
-                      disabled={deletingName === u.name}
+                      disabled={deletingNames.includes(u.name)}
                       onConfirm={() => removeUpload(u)}
                     />
                   </div>

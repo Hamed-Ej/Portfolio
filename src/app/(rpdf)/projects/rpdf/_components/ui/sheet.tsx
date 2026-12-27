@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useDirection } from "@base-ui/react/direction-provider";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "@/lib/utils";
 
@@ -18,8 +19,10 @@ function SheetContent({
 }: React.ComponentProps<typeof DialogPrimitive.Popup> & {
   side?: "left" | "right";
 }) {
+  const dir = useDirection();
+
   return (
-    <DialogPrimitive.Portal>
+    <DialogPrimitive.Portal dir={dir}>
       <DialogPrimitive.Backdrop
         data-slot="sheet-backdrop"
         className="fixed inset-0 z-[90] bg-black/55 transition-opacity duration-300 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0"

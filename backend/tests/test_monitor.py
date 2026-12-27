@@ -2,57 +2,23 @@
 
 Run from backend/:  python -m unittest discover -s tests -v
 """
-import os
-import tempfile
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
-from pathlib import Path
+from threading import Barrier
+from unittest.mock import patch
 
-_TMPDIR = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-os.environ["SECRET_KEY"] = "test-secret-that-is-definitely-long-enough-123456"
-os.environ["JWT_SECRET"] = "test-jwt-secret-that-is-also-long-enough-123456"
-os.environ["ADMIN_PASSWORD"] = "test-password"
-os.environ["ALLOW_INSECURE_SECRETS"] = "1"
-os.environ["COOKIE_SECURE"] = "0"
-os.environ["DATABASE_URL"] = f"sqlite:///{Path(_TMPDIR.name, 'test.db').as_posix()}"
-os.environ["UPLOAD_FOLDER"] = str(Path(_TMPDIR.name, "uploads"))
-# Disable the automatic thread in create_app(); tests start it explicitly with
-# a short interval so the suite stays fast and deterministic.
-os.environ["MONITOR_HEARTBEAT_SECONDS"] = "0"
-
-from app import create_app  # noqa: E402
-from app import monitor  # noqa: E402
-from app.extensions import db  # noqa: E402
-from app.models import Downtime, ServerState  # noqa: E402
+from app import monitor
+from app.extensions import db
+from app.models import Downtime, MetricSample, ServerState
+from tests.app_fixture import make_test_app
 
 
 class MonitorTestCase(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.app = create_app()
-        cls._orig_throttle = monitor.TOUCH_THROTTLE
-        cls._orig_interval = cls.app.config.get("MONITOR_HEARTBEAT_SECONDS")
-
-    @classmethod
-    def tearDownClass(cls):
-        with cls.app.app_context():
-            db.session.remove()
-            db.engine.dispose()
-        _TMPDIR.cleanup()
-
     def setUp(self):
-        self.app.config["MONITOR_HEARTBEAT_SECONDS"] = 0
-        with self.app.app_context():
-            db.drop_all()
-            db.create_all()
-            monitor._prev_raw = None
-
-    def tearDown(self):
-        with self.app.app_context():
-            db.session.remove()
-        monitor.TOUCH_THROTTLE = self._orig_throttle
-        self.app.config["MONITOR_HEARTBEAT_SECONDS"] = self._orig_interval
+        self.app = make_test_app(self)
+        self.enterContext(patch.object(monitor, "_prev_raw", None))
 
     def _last_seen(self):
         with self.app.app_context():
@@ -88,7 +54,7 @@ class MonitorTestCase(unittest.TestCase):
             self.assertGreaterEqual(rows[0].ended_at, before_boot)
 
     def test_heartbeat_keeps_last_seen_fresh_without_http_traffic(self):
-        monitor.TOUCH_THROTTLE = timedelta(seconds=0)
+        self.enterContext(patch.object(monitor, "TOUCH_THROTTLE", timedelta(0)))
         self.app.config["MONITOR_HEARTBEAT_SECONDS"] = 0.05
         with self.app.app_context():
             monitor.on_boot()
@@ -121,6 +87,27 @@ class MonitorTestCase(unittest.TestCase):
         self.assertIsNone(thread)
         self.assertIsNone(stop)
 
+    def test_simultaneous_workers_record_one_sample(self):
+        now = monitor._now()
+        ready = Barrier(2, timeout=5)
+
+        def read_counters():
+            # Force both workers to pass the initial "no recent sample" check.
+            ready.wait()
+            return (100, 50, 20, 1, 200, 300)
+
+        def sample():
+            with self.app.app_context():
+                monitor._record_metric_sample(now)
+
+        with patch.object(monitor, "_read_raw_counters", read_counters):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                tasks = [pool.submit(sample) for _ in range(2)]
+                for task in tasks:
+                    task.result()
+        with self.app.app_context():
+            self.assertEqual(MetricSample.query.count(), 1)
+
     def test_touch_records_freeze_gap(self):
         """A frozen VM resumes without a boot; the next touch sees the gap."""
         with self.app.app_context():
@@ -139,15 +126,16 @@ class MonitorTestCase(unittest.TestCase):
             self.assertGreater(self._last_seen(), stale)
 
     def test_touch_ignores_short_restart_gap(self):
-        monitor.TOUCH_THROTTLE = timedelta(seconds=15)
         with self.app.app_context():
             monitor.on_boot()
             state = db.session.get(ServerState, 1)
-            state.last_seen_at = monitor._now() - timedelta(seconds=60)
+            stale = monitor._now() - timedelta(seconds=60)
+            state.last_seen_at = stale
             db.session.commit()
 
             monitor.touch()
             self.assertEqual(Downtime.query.count(), 0)
+            self.assertGreater(self._last_seen(), stale)
 
 
 if __name__ == "__main__":

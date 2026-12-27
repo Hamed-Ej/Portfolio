@@ -38,8 +38,8 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
-      - name: Blog regression tests
-        run: node --experimental-strip-types --test tests/blog.test.mjs
+      - name: Frontend regression tests
+        run: node --experimental-strip-types --test tests/*.test.mjs
 
       # The build must also work without a running backend.
       - name: Build
@@ -91,7 +91,7 @@ jobs:
 
           app = create_app()
           client = app.test_client()
-          for path in ("/healthz", "/api/status", "/api/projects", "/api/posts"):
+          for path in ("/healthz", "/readyz", "/api/status", "/api/projects", "/api/posts"):
               resp = client.get(path)
               assert resp.status_code == 200, f"{path} -> {resp.status_code}"
               print(f"{path} -> 200")
@@ -161,7 +161,7 @@ jobs:
           print("login throttling -> 429")
           PY
 
-      - name: Monitor heartbeat tests
+      - name: Backend regression tests
         working-directory: backend
         run: python -m unittest discover -s tests -v
 
