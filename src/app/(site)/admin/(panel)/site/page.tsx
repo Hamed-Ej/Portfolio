@@ -1,8 +1,30 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { InfoRow, Panel, formatBytes, formatDateTime, getCsrf } from '@/components/admin/ui';
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  RefreshCw,
+  Upload,
+} from 'lucide-react';
+import {
+  ConfirmDeleteButton,
+  EmptyState,
+  InfoRow,
+  Notice,
+  PageHeader,
+  Panel,
+  SegmentedBar,
+  btnGhost,
+  btnPrimary,
+  btnSecondary,
+  formatBytes,
+  formatDateShort,
+  formatDateTime,
+  getCsrf,
+} from '@/components/admin/ui';
 import { useLiveDashboard } from '@/components/admin/useDashboard';
 
 interface UploadItem {
@@ -13,26 +35,41 @@ interface UploadItem {
   used_in: { id: number; title: string }[];
 }
 
+type UploadFilter = 'all' | 'used' | 'unused';
+
+const QUICK_LINKS = [
+  { label: 'Home page', href: '/' },
+  { label: 'Projects index', href: '/projects' },
+  { label: 'Public blog', href: '/blog' },
+  { label: 'XML sitemap', href: '/sitemap.xml' },
+  { label: 'API status', href: '/api/status' },
+];
+
 export default function AdminSite() {
   const { dash, loading, dashErr, refresh } = useLiveDashboard(30000);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [uploadsLoading, setUploadsLoading] = useState(true);
-  const [uploadsErr, setUploadsErr] = useState('');
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState('');
   const [deletingName, setDeletingName] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [uploadFilter, setUploadFilter] = useState<UploadFilter>('all');
+
   const server = dash?.server;
   const site = dash?.site;
-  const langTotal = site != null ? site.posts_by_lang.en + site.posts_by_lang.fa : 0;
 
   async function loadUploads() {
     setUploadsLoading(true);
-    setUploadsErr('');
     try {
       const res = await fetch('/api/admin/uploads', { credentials: 'include' });
-      if (!res.ok) throw new Error('Failed to load uploads');
+      if (!res.ok) throw new Error('Failed to load uploads.');
       setUploads((await res.json()) as UploadItem[]);
-    } catch {
-      setUploadsErr('Uploads list unavailable');
+    } catch (e) {
+      setNotice({
+        tone: 'danger',
+        text: e instanceof Error ? e.message : 'Uploads list unavailable.',
+      });
     } finally {
       setUploadsLoading(false);
     }
@@ -42,24 +79,46 @@ export default function AdminSite() {
     loadUploads();
   }, []);
 
+  async function handleUpload(file: File) {
+    setUploading(true);
+    setNotice(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/admin/upload', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-CSRF-Token': getCsrf() },
+        body: fd,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Upload failed.');
+      setNotice({ tone: 'ok', text: `Uploaded "${file.name}".` });
+      await loadUploads();
+      refresh();
+    } catch (e) {
+      setNotice({
+        tone: 'danger',
+        text: e instanceof Error ? e.message : 'Upload failed.',
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function copyUrl(url: string) {
     try {
       await navigator.clipboard.writeText(url);
       setCopiedUrl(url);
       setTimeout(() => setCopiedUrl((c) => (c === url ? '' : c)), 1500);
     } catch {
-      // ignore clipboard restrictions
+      setNotice({ tone: 'danger', text: 'Clipboard access was blocked by the browser.' });
     }
   }
 
   async function removeUpload(item: UploadItem) {
-    const msg =
-      item.used_in.length > 0
-        ? `This file is referenced by ${item.used_in.length} post(s) (${item.used_in.map((p) => p.title).join(', ')}). Delete anyway?`
-        : `Delete ${item.name}?`;
-    if (!confirm(msg)) return;
     setDeletingName(item.name);
-    setUploadsErr('');
+    setNotice(null);
     try {
       const res = await fetch(`/api/admin/uploads/${encodeURIComponent(item.name)}`, {
         method: 'DELETE',
@@ -68,192 +127,305 @@ export default function AdminSite() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || 'Delete failed');
+        throw new Error(d.error || 'Delete failed.');
       }
-      await loadUploads();
+      setUploads((prev) => prev.filter((u) => u.name !== item.name));
+      setNotice({ tone: 'ok', text: `Deleted "${item.name}".` });
       refresh();
-    } catch (e: any) {
-      setUploadsErr(e.message || 'Delete failed');
+    } catch (e) {
+      setNotice({
+        tone: 'danger',
+        text: e instanceof Error ? e.message : 'Delete failed.',
+      });
     } finally {
       setDeletingName('');
     }
   }
 
+  const usedCount = uploads.filter((u) => u.used_in.length > 0).length;
+  const unusedCount = uploads.length - usedCount;
+  const unusedBytes = uploads
+    .filter((u) => u.used_in.length === 0)
+    .reduce((sum, u) => sum + u.size_bytes, 0);
+
+  const visibleUploads = useMemo(() => {
+    if (uploadFilter === 'used') return uploads.filter((u) => u.used_in.length > 0);
+    if (uploadFilter === 'unused') return uploads.filter((u) => u.used_in.length === 0);
+    return uploads;
+  }, [uploads, uploadFilter]);
+
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-4xl font-black tracking-tighter uppercase">// Site_Info</h1>
-        <p className="text-xs tracking-widest uppercase text-gray-500 mt-2">
-          Content, database, uploads and languages
-        </p>
-      </div>
+      <PageHeader
+        title="Site & uploads"
+        description="Storage, database details, media library, and live routes"
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              refresh();
+              loadUploads();
+            }}
+            className={btnSecondary}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            Refresh
+          </button>
+        }
+      />
 
-      {loading && !dash ? <div className="text-sm text-gray-500 mb-6">Loading…</div> : null}
-      {dashErr && !dash ? (
-        <div className="text-sm text-gray-500 border border-dashed border-gray-200 p-3 mb-6">
-          Site info unavailable — {dashErr}
+      {notice ? (
+        <div className="mb-5">
+          <Notice tone={notice.tone} onDismiss={() => setNotice(null)}>
+            {notice.text}
+          </Notice>
         </div>
+      ) : null}
+
+      {dashErr && !dash ? (
+        <div className="mb-5">
+          <Notice tone="warn">{dashErr}</Notice>
+        </div>
+      ) : null}
+      {loading && !dash ? (
+        <div className="text-sm text-[var(--admin-muted)] mb-5">Loading site information...</div>
       ) : null}
 
       {dash && server && site ? (
-        <div className="grid md:grid-cols-2 gap-6">
-          <Panel title="// Content" id="content-info">
-            <InfoRow label="Posts total">{site.posts_total}</InfoRow>
-            <InfoRow label="Published">{site.posts_published}</InfoRow>
-            <InfoRow label="Drafts">{site.posts_draft}</InfoRow>
-            <InfoRow label="With cover image">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
+          <Panel title="Content" id="content-info">
+            <InfoRow label="Posts total" mono>{site.posts_total}</InfoRow>
+            <InfoRow label="Published" mono>{site.posts_published}</InfoRow>
+            <InfoRow label="Drafts" mono>{site.posts_draft}</InfoRow>
+            <InfoRow label="With cover image" mono>
               {site.posts_with_cover} / {site.posts_total}
             </InfoRow>
-            <InfoRow label="Content">{site.content_chars.toLocaleString()} chars (markdown)</InfoRow>
-            <InfoRow label="Last published">{formatDateTime(site.latest_published_at)}</InfoRow>
-            <div className="py-3">
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="text-xs tracking-widest uppercase text-gray-500">Languages</span>
-                <span className="text-sm text-right tabular-nums">
-                  EN {site.posts_by_lang.en} · FA {site.posts_by_lang.fa}
-                </span>
-              </div>
-              {langTotal > 0 ? (
-                <div className="flex h-1.5 w-full mt-2 bg-foreground/10" role="img" aria-label={`${site.posts_by_lang.en} English, ${site.posts_by_lang.fa} Persian posts`}>
-                  <div className="h-full bg-foreground" style={{ width: `${(site.posts_by_lang.en / langTotal) * 100}%` }} />
-                  <div className="h-full bg-gray-400" style={{ width: `${(site.posts_by_lang.fa / langTotal) * 100}%` }} />
-                </div>
-              ) : null}
-            </div>
-          </Panel>
-
-          <Panel title="// Database & Uploads" id="storage-info">
-            <InfoRow label="Database engine">{server.database.engine}</InfoRow>
-            <InfoRow label="Database file">{server.database.file ?? '—'}</InfoRow>
-            <InfoRow label="Database size">{formatBytes(server.database.size_bytes)}</InfoRow>
-            <InfoRow label="Uploads">
-              {site.uploads_count} files · {formatBytes(site.uploads_bytes)}
+            <InfoRow label="Markdown length" mono>
+              {site.content_chars.toLocaleString()} chars
             </InfoRow>
-            <InfoRow label="Signed in as">{dash.user}</InfoRow>
-            <InfoRow label="Snapshot">{formatDateTime(dash.generated_at)}</InfoRow>
-            <div className="border-t border-gray-200 mt-1 py-3">
-              <Link href="/admin/posts" className="border border-gray-200 px-3 py-2 text-[10px] tracking-widest uppercase hover:border-foreground hover:bg-foreground hover:text-background active:bg-foreground active:text-background inline-block">
-                Manage posts →
-              </Link>
+            <div className="pt-4 mt-2 border-t border-[var(--admin-border)]">
+              <div className="text-xs text-[var(--admin-muted)] mb-2">Languages</div>
+              <SegmentedBar
+                label={`${site.posts_by_lang.en} English and ${site.posts_by_lang.fa} Persian posts`}
+                items={[
+                  { key: 'en', label: 'English', count: site.posts_by_lang.en, colorClass: 'bg-foreground' },
+                  { key: 'fa', label: 'Persian', count: site.posts_by_lang.fa, colorClass: 'bg-[var(--signal)]' },
+                ]}
+              />
             </div>
           </Panel>
 
-          <Panel title="// Recent activity" id="recent-info" >
-            {site.recent_posts.length === 0 ? (
-              <div className="text-sm text-gray-500 py-4">No posts yet.</div>
-            ) : (
-              <ul className="divide-y divide-gray-200 -mt-1">
-                {site.recent_posts.map((p) => (
-                  <li key={p.id} className="py-3 flex items-baseline justify-between gap-3">
-                    <Link
-                      href={`/admin/edit/${p.id}`}
-                      className={`text-sm truncate hover:underline underline-offset-4 ${p.lang === 'fa' ? 'font-lalezar text-[15px]' : ''}`}
-                      dir={p.lang === 'fa' ? 'rtl' : 'ltr'}
-                    >
-                      {p.title}
-                    </Link>
-                    <span className="text-xs tracking-widest uppercase text-gray-500 shrink-0 tabular-nums">
-                      {p.status} · {formatDateTime(p.updated_at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <Panel title="Database & storage" id="storage-info">
+            <InfoRow label="Engine" mono>{server.database.engine}</InfoRow>
+            <InfoRow label="File" mono>{server.database.file ?? '—'}</InfoRow>
+            <InfoRow label="Database size" mono>{formatBytes(server.database.size_bytes)}</InfoRow>
+            <InfoRow label="Uploads" mono>
+              {site.uploads_count} files ({formatBytes(site.uploads_bytes)})
+            </InfoRow>
+            <InfoRow label="Unused storage" mono>
+              {unusedCount} files ({formatBytes(unusedBytes)})
+            </InfoRow>
+            <InfoRow label="Snapshot" mono>{formatDateTime(dash.generated_at)}</InfoRow>
           </Panel>
 
-          <Panel title="// Publishing rhythm" id="rhythm-info">
-            {site.posts_by_month.filter((m) => m.count > 0).length === 0 ? (
-              <div className="text-sm text-gray-500 py-4">No publishing activity in the last 12 months.</div>
-            ) : (
-              <ul className="divide-y divide-gray-200 -mt-1">
-                {site.posts_by_month
-                  .filter((m) => m.count > 0)
-                  .map((m) => (
-                    <li key={m.month} className="py-3 flex items-baseline justify-between gap-3">
-                      <span className="text-sm tabular-nums">{m.month}</span>
-                      <span className="border border-foreground px-2 py-0.5 text-[10px] tracking-widest uppercase tabular-nums">
-                        {m.count} post{m.count === 1 ? '' : 's'}
-                      </span>
-                    </li>
-                  ))}
-              </ul>
-            )}
+          <Panel title="Quick links">
+            <ul className="divide-y divide-[var(--admin-border)]">
+              {QUICK_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-2 py-2.5 text-sm text-foreground hover:text-[var(--signal)] transition-colors"
+                  >
+                    <span>{item.label}</span>
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--admin-faint)]">
+                      {item.href}
+                      <ArrowUpRight size={13} aria-hidden="true" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </Panel>
         </div>
       ) : null}
 
-      <div className="mt-6">
-        <Panel title="// Uploads" id="uploads-manager">
-          <div className="flex items-center justify-between gap-3 py-3 border-b border-gray-200">
-            <span className="text-xs tracking-widest uppercase text-gray-500 tabular-nums">
-              {uploads.length} file{uploads.length === 1 ? '' : 's'} in storage
-            </span>
-            <button
-              type="button"
-              onClick={loadUploads}
-              disabled={uploadsLoading}
-              className="border border-gray-200 px-3 py-1 text-[10px] tracking-widest uppercase hover:border-foreground disabled:opacity-50"
+      {/* Uploads library */}
+      <Panel
+        title="Uploads library"
+        id="uploads-manager"
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Filter uploads"
+              className="inline-flex rounded-[7px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5"
             >
-              {uploadsLoading ? 'Refreshing' : 'Refresh'}
-            </button>
+              {(
+                [
+                  { key: 'all', label: `All ${uploads.length}` },
+                  { key: 'used', label: `Used ${usedCount}` },
+                  { key: 'unused', label: `Unused ${unusedCount}` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  aria-pressed={uploadFilter === tab.key}
+                  onClick={() => setUploadFilter(tab.key)}
+                  className={`rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    uploadFilter === tab.key
+                      ? 'bg-background text-foreground border border-[var(--admin-border)]'
+                      : 'text-[var(--admin-muted)] hover:text-foreground border border-transparent'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <label className={`${btnPrimary} py-1.5 text-xs`}>
+              <Upload size={14} aria-hidden="true" />
+              <span>{uploading ? 'Uploading...' : 'Upload'}</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+                disabled={uploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleUpload(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
           </div>
-          {uploadsErr ? (
-            <div className="text-xs text-red-600 dark:text-red-400 py-3">{uploadsErr}</div>
-          ) : null}
-          {!uploadsLoading && uploads.length === 0 ? (
-            <div className="text-sm text-gray-500 py-6 text-center">No uploaded files yet.</div>
-          ) : null}
-          {uploads.length > 0 ? (
-            <ul className="divide-y divide-gray-200">
-              {uploads.map((u) => (
-                <li key={u.name} className="py-3 flex flex-col sm:flex-row sm:items-center gap-4">
+        }
+      >
+        {/* Drag and drop zone */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragActive(true);
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragActive(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) handleUpload(file);
+          }}
+          className={`mb-5 rounded-[8px] border border-dashed px-4 py-4 text-center text-sm transition-colors ${
+            dragActive
+              ? 'border-[var(--signal)] bg-[var(--signal)]/5 text-foreground'
+              : 'border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-muted)]'
+          }`}
+        >
+          {uploading
+            ? 'Uploading image...'
+            : 'Drop a PNG, JPEG, WebP, or GIF image here to upload directly.'}
+        </div>
+
+        {!uploadsLoading && uploads.length === 0 ? (
+          <EmptyState
+            title="No uploaded files yet"
+            description="Images uploaded from the post editor or above appear here."
+          />
+        ) : null}
+
+        {!uploadsLoading && uploads.length > 0 && visibleUploads.length === 0 ? (
+          <EmptyState
+            title={uploadFilter === 'unused' ? 'No unused uploads' : 'No referenced uploads'}
+            description="Every uploaded file is accounted for under this filter."
+            action={
+              <button
+                type="button"
+                onClick={() => setUploadFilter('all')}
+                className={btnSecondary}
+              >
+                Show all files
+              </button>
+            }
+          />
+        ) : null}
+
+        {visibleUploads.length > 0 ? (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {visibleUploads.map((u) => (
+              <div
+                key={u.name}
+                className="rounded-[8px] border border-[var(--admin-border)] bg-background overflow-hidden flex flex-col"
+              >
+                <div className="aspect-[16/10] bg-[var(--admin-surface)] border-b border-[var(--admin-border)] overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={u.url}
                     alt={u.name}
                     loading="lazy"
-                    className="w-16 h-12 object-cover border border-gray-200 shrink-0 bg-foreground/5"
+                    className="w-full h-full object-cover"
                   />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold truncate">{u.name}</div>
-                    <div className="text-[10px] tracking-widest uppercase text-gray-500 tabular-nums mt-0.5">
-                      {formatBytes(u.size_bytes)} · {formatDateTime(u.modified_at)}
+                </div>
+                <div className="p-3 flex-1 flex flex-col gap-2">
+                  <div className="min-w-0">
+                    <div className="font-mono text-xs font-medium truncate text-foreground" title={u.name}>
+                      {u.name}
                     </div>
-                    <div className="text-[10px] tracking-widest uppercase text-gray-500 mt-1 flex flex-wrap gap-2">
-                      {u.used_in.length === 0 ? (
-                        <span>Unused</span>
-                      ) : (
-                        u.used_in.map((p) => (
-                          <Link key={p.id} href={`/admin/edit/${p.id}`} className="border border-gray-200 px-1.5 py-0.5 hover:border-foreground">
-                            Used: {p.title}
-                          </Link>
-                        ))
-                      )}
+                    <div className="font-mono text-[11px] text-[var(--admin-faint)] tabular-nums mt-0.5">
+                      {formatBytes(u.size_bytes)} / {formatDateShort(u.modified_at)}
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2 shrink-0">
+
+                  <div className="flex flex-wrap gap-1.5 min-h-[22px]">
+                    {u.used_in.length === 0 ? (
+                      <span className="inline-flex items-center rounded-[5px] bg-[var(--admin-warn-bg)] text-[var(--admin-warn)] px-1.5 py-0.5 text-[11px] font-medium">
+                        Unused
+                      </span>
+                    ) : (
+                      u.used_in.map((p) => (
+                        <Link
+                          key={p.id}
+                          href={`/admin/edit/${p.id}`}
+                          className="inline-flex items-center rounded-[5px] border border-[var(--admin-border)] px-1.5 py-0.5 text-[11px] text-[var(--admin-muted)] hover:border-[var(--admin-border-strong)] hover:text-foreground truncate max-w-full"
+                          title={`Used in: ${p.title}`}
+                        >
+                          {p.title}
+                        </Link>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 mt-auto border-t border-[var(--admin-border)]">
                     <button
                       type="button"
                       onClick={() => copyUrl(u.url)}
-                      className="border border-gray-200 px-3 py-1 text-[10px] tracking-widest uppercase hover:border-foreground hover:bg-foreground hover:text-background"
+                      className={`${btnGhost} text-xs px-2 py-1`}
                     >
-                      {copiedUrl === u.url ? 'Copied' : 'Copy URL'}
+                      {copiedUrl === u.url ? (
+                        <>
+                          <Check size={13} aria-hidden="true" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={13} aria-hidden="true" />
+                          Copy URL
+                        </>
+                      )}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => removeUpload(u)}
+                    <ConfirmDeleteButton
+                      compact
+                      label="Delete"
+                      confirmLabel={u.used_in.length > 0 ? 'Delete anyway' : 'Confirm'}
                       disabled={deletingName === u.name}
-                      className="border border-red-300 dark:border-red-800 text-red-600 px-3 py-1 text-[10px] tracking-widest uppercase hover:bg-red-600 hover:text-white disabled:opacity-50"
-                    >
-                      {deletingName === u.name ? 'Deleting…' : 'Delete'}
-                    </button>
+                      onConfirm={() => removeUpload(u)}
+                    />
                   </div>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </Panel>
-      </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </Panel>
     </div>
   );
 }

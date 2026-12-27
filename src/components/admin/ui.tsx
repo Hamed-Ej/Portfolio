@@ -1,4 +1,30 @@
-import Link from 'next/link';
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircleDashed,
+  Info,
+  Trash2,
+  X,
+  XCircle,
+} from 'lucide-react';
+
+export const btnPrimary =
+  'inline-flex items-center justify-center gap-1.5 rounded-[7px] bg-foreground text-background px-3.5 py-2 text-sm font-medium transition-opacity duration-150 hover:opacity-88 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
+
+export const btnSecondary =
+  'inline-flex items-center justify-center gap-1.5 rounded-[7px] border border-[var(--admin-border)] bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors duration-150 hover:border-[var(--admin-border-strong)] hover:bg-[var(--admin-surface)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
+
+export const btnGhost =
+  'inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-sm font-medium text-[var(--admin-muted)] transition-colors duration-150 hover:text-foreground hover:bg-[var(--admin-surface-strong)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
+
+export const btnDanger =
+  'inline-flex items-center justify-center gap-1.5 rounded-[7px] border border-[var(--admin-danger-border)] bg-background px-2.5 py-1.5 text-sm font-medium text-[var(--admin-danger)] transition-colors duration-150 hover:bg-[var(--admin-danger-bg)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
+
+export const inputCls =
+  'w-full rounded-[7px] border border-[var(--admin-border)] bg-background px-3 py-2 text-sm text-foreground placeholder:text-[var(--admin-faint)] transition-colors duration-150 hover:border-[var(--admin-border-strong)] focus:border-foreground focus:outline-none';
 
 export function getCsrf() {
   const m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
@@ -42,6 +68,29 @@ export function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
+export function formatDateShort(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function formatRelativeTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const diffSec = Math.round((Date.now() - Date.parse(iso)) / 1000);
+  if (!Number.isFinite(diffSec)) return '—';
+  if (diffSec < 60) return 'just now';
+  const min = Math.floor(diffSec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}h ago`;
+  const days = Math.floor(hr / 24);
+  if (days < 30) return `${days}d ago`;
+  return formatDateShort(iso);
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function formatMonth(isoMonth: string): string {
@@ -50,13 +99,15 @@ function formatMonth(isoMonth: string): string {
   return y ? `${label} ${y.slice(2)}` : label;
 }
 
-export function calcMemory(mem: {
-  total_bytes: number | null;
-  available_bytes: number | null;
-  free_bytes: number | null;
-  buffers_bytes: number | null;
-  cached_bytes: number | null;
-} | null | undefined): { total: number | null; used: number | null; usedPct: number | null } {
+export function calcMemory(
+  mem: {
+    total_bytes: number | null;
+    available_bytes: number | null;
+    free_bytes: number | null;
+    buffers_bytes: number | null;
+    cached_bytes: number | null;
+  } | null | undefined,
+): { total: number | null; used: number | null; usedPct: number | null } {
   const total = mem?.total_bytes ?? null;
   if (!total || total <= 0) return { total: null, used: null, usedPct: null };
   const used =
@@ -69,232 +120,448 @@ export function calcMemory(mem: {
   return { total, used, usedPct };
 }
 
-/* Solid inverted stat cell — always a link so hover means something. */
-export function StatCell({
-  label,
-  value,
-  sub,
-  href,
+export function PageHeader({
+  title,
+  description,
+  actions,
 }: {
-  label: string;
-  value: string;
-  sub: string;
-  href: string;
+  title: string;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
 }) {
   return (
-    <Link href={href} className="block bg-foreground text-background p-4 transition-opacity duration-200 hover:opacity-85">
-      <div className="text-[10px] tracking-widest uppercase opacity-70">{label}</div>
-      <div className="text-3xl font-black tracking-tighter tabular-nums mt-2">{value}</div>
-      <div className="text-xs opacity-70 mt-1 truncate">{sub}</div>
-    </Link>
-  );
-}
-
-export function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline gap-3 py-3">
-      <span className="text-xs tracking-widest uppercase text-gray-500 shrink-0">{label}</span>
-      <span aria-hidden="true" className="flex-1 border-b border-dotted border-gray-200 mb-1 min-w-4" />
-      <span className="text-sm text-right tabular-nums truncate">{children}</span>
-    </div>
-  );
-}
-
-export function Meter({ percent }: { percent: number | null }) {
-  if (percent === null) return null;
-  const clamped = Math.min(100, Math.max(0, percent));
-  return (
-    <div className="h-1.5 bg-foreground/10 w-full mt-2" role="img" aria-label={`${Math.round(clamped)}% used`}>
-      <div className="h-full bg-foreground" style={{ width: `${clamped}%` }} />
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-6 border-b border-[var(--admin-border)]">
+      <div className="min-w-0">
+        <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.03em] leading-tight text-foreground">
+          {title}
+        </h1>
+        {description ? (
+          <p className="text-sm text-[var(--admin-muted)] mt-1">{description}</p>
+        ) : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div> : null}
     </div>
   );
 }
 
 export function Panel({
   title,
+  action,
   id,
-  children,
-}: {
-  title: string;
-  id?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section id={id} className="border border-gray-200 scroll-mt-24">
-      <h2 className="text-xs tracking-widest uppercase px-4 py-3 border-b border-gray-200">
-        {title}
-      </h2>
-      <div className="px-4">{children}</div>
-    </section>
-  );
-}
-
-/* btop-style box: title sits on the border. */
-export function BtopBox({
-  title,
-  children,
   className = '',
+  bodyClassName = '',
+  children,
 }: {
   title: string;
-  children: React.ReactNode;
+  action?: React.ReactNode;
+  id?: string;
   className?: string;
+  bodyClassName?: string;
+  children: React.ReactNode;
 }) {
   return (
-    <section className={`relative border border-gray-200 px-4 pb-4 pt-5 ${className}`}>
-      <h3 className="absolute -top-2.5 left-3 bg-background px-1.5 text-xs tracking-widest uppercase">{title}</h3>
-      {children}
+    <section
+      id={id}
+      className={`rounded-[10px] border border-[var(--admin-border)] bg-background scroll-mt-20 ${className}`}
+    >
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--admin-border)]">
+        <h2 className="text-sm font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
+        {action ? <div className="flex items-center gap-2 shrink-0">{action}</div> : null}
+      </div>
+      <div className={bodyClassName || 'p-4'}>{children}</div>
     </section>
   );
 }
 
-/* Labeled horizontal bar. */
+export function InfoRow({
+  label,
+  children,
+  mono = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  mono?: boolean;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2.5 border-b border-[var(--admin-border)] last:border-b-0">
+      <span className="text-sm text-[var(--admin-muted)] shrink-0">{label}</span>
+      <span
+        className={`text-sm text-right text-foreground min-w-0 truncate ${mono ? 'font-mono text-[13px] tabular-nums' : 'tabular-nums'}`}
+      >
+        {children}
+      </span>
+    </div>
+  );
+}
+
+export function StatusBadge({
+  status,
+  label,
+}: {
+  status: 'published' | 'draft' | 'ok' | 'warning' | 'critical' | 'info';
+  label?: string;
+}) {
+  const styles: Record<string, string> = {
+    published: 'text-[var(--admin-ok)] bg-[var(--admin-ok-bg)]',
+    ok: 'text-[var(--admin-ok)] bg-[var(--admin-ok-bg)]',
+    draft: 'text-[var(--admin-muted)] bg-[var(--admin-surface-strong)]',
+    warning: 'text-[var(--admin-warn)] bg-[var(--admin-warn-bg)]',
+    critical: 'text-[var(--admin-danger)] bg-[var(--admin-danger-bg)]',
+    info: 'text-[var(--admin-muted)] bg-[var(--admin-surface-strong)]',
+  };
+  const defaults: Record<string, string> = {
+    published: 'Published',
+    draft: 'Draft',
+    ok: 'Healthy',
+    warning: 'Warning',
+    critical: 'Critical',
+    info: 'Note',
+  };
+  const Icon =
+    status === 'published' || status === 'ok'
+      ? CheckCircle2
+      : status === 'warning'
+        ? AlertTriangle
+        : status === 'critical'
+          ? XCircle
+          : status === 'draft'
+            ? CircleDashed
+            : Info;
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-xs font-medium whitespace-nowrap ${styles[status]}`}
+    >
+      <Icon size={12} aria-hidden="true" className="shrink-0" />
+      {label ?? defaults[status]}
+    </span>
+  );
+}
+
+export function LangBadge({ lang }: { lang?: string }) {
+  const fa = lang === 'fa';
+  return (
+    <span className="inline-flex items-center rounded-[5px] border border-[var(--admin-border)] px-1.5 py-0.5 text-[11px] font-mono font-medium text-[var(--admin-muted)] whitespace-nowrap">
+      {fa ? 'FA' : 'EN'}
+    </span>
+  );
+}
+
+export function Notice({
+  tone = 'info',
+  children,
+  onDismiss,
+}: {
+  tone?: 'info' | 'ok' | 'danger' | 'warn';
+  children: React.ReactNode;
+  onDismiss?: () => void;
+}) {
+  const cls: Record<string, string> = {
+    info: 'border-[var(--admin-border)] bg-[var(--admin-surface)] text-foreground',
+    ok: 'border-[var(--admin-ok)]/30 bg-[var(--admin-ok-bg)] text-[var(--admin-ok)]',
+    warn: 'border-[var(--admin-warn)]/35 bg-[var(--admin-warn-bg)] text-[var(--admin-warn)]',
+    danger: 'border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]',
+  };
+  return (
+    <div
+      role={tone === 'danger' ? 'alert' : 'status'}
+      className={`flex items-start justify-between gap-3 rounded-[8px] border px-3.5 py-2.5 text-sm ${cls[tone]}`}
+    >
+      <div className="min-w-0 flex-1">{children}</div>
+      {onDismiss ? (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss message"
+          className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer p-0.5"
+        >
+          <X size={15} />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function ConfirmDeleteButton({
+  onConfirm,
+  disabled,
+  label = 'Delete',
+  confirmLabel = 'Confirm delete',
+  compact = false,
+}: {
+  onConfirm: () => void | Promise<void>;
+  disabled?: boolean;
+  label?: string;
+  confirmLabel?: string;
+  compact?: boolean;
+}) {
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4500);
+    return () => clearTimeout(t);
+  }, [armed]);
+
+  if (armed) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={async () => {
+            setArmed(false);
+            await onConfirm();
+          }}
+          className={`inline-flex items-center rounded-[6px] bg-[var(--admin-danger)] text-white font-medium cursor-pointer hover:opacity-90 disabled:opacity-50 ${compact ? 'px-2 py-1 text-xs' : 'px-2.5 py-1.5 text-xs'}`}
+        >
+          {confirmLabel}
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setArmed(false)}
+          className={`inline-flex items-center rounded-[6px] border border-[var(--admin-border)] bg-background text-[var(--admin-muted)] cursor-pointer hover:text-foreground ${compact ? 'px-2 py-1 text-xs' : 'px-2 py-1.5 text-xs'}`}
+        >
+          Cancel
+        </button>
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => setArmed(true)}
+      className={
+        compact
+          ? 'inline-flex items-center gap-1 rounded-[6px] border border-[var(--admin-danger-border)] bg-background px-2 py-1 text-xs font-medium text-[var(--admin-danger)] transition-colors duration-150 hover:bg-[var(--admin-danger-bg)] disabled:opacity-50 cursor-pointer'
+          : btnDanger
+      }
+      aria-label={label}
+    >
+      <Trash2 size={13} aria-hidden="true" />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+export function EmptyState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-[10px] border border-dashed border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-6 py-10 text-center">
+      <p className="text-sm font-medium text-foreground">{title}</p>
+      {description ? (
+        <p className="text-sm text-[var(--admin-muted)] mt-1 max-w-md mx-auto">{description}</p>
+      ) : null}
+      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
+    </div>
+  );
+}
+
 export function BarRow({
   label,
   display,
   percent,
+  warnAt = 75,
+  criticalAt = 90,
 }: {
   label: string;
   display: string;
   percent: number | null;
+  warnAt?: number;
+  criticalAt?: number;
 }) {
   const clamped = percent != null ? Math.min(100, Math.max(0, percent)) : null;
+  const barColor =
+    clamped == null
+      ? 'bg-foreground'
+      : clamped >= criticalAt
+        ? 'bg-[var(--admin-danger)]'
+        : clamped >= warnAt
+          ? 'bg-[var(--signal)]'
+          : 'bg-foreground';
+
   return (
     <div className="py-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-xs tracking-widest uppercase text-gray-500">{label}</span>
-        <span className="text-xs tabular-nums">{display}</span>
+        <span className="text-sm text-[var(--admin-muted)]">{label}</span>
+        <span className="text-sm font-mono tabular-nums text-foreground">{display}</span>
       </div>
-      <div className="h-2 bg-foreground/10 mt-1.5" role="img" aria-label={`${label} ${display}`}>
-        {clamped != null ? <div className="h-full bg-foreground" style={{ width: `${clamped}%` }} /> : null}
+      <div
+        className="h-1.5 rounded-[2px] bg-[var(--admin-surface-strong)] mt-1.5 overflow-hidden"
+        role="img"
+        aria-label={`${label} ${display}`}
+      >
+        {clamped != null ? (
+          <div className={`h-full transition-[width] duration-300 ${barColor}`} style={{ width: `${clamped}%` }} />
+        ) : null}
       </div>
     </div>
   );
 }
 
-/* Publishing activity — posts created per month, last 12 months (SVG area chart). */
-export function AreaChart({ data }: { data: { month: string; count: number }[] }) {
-  if (data.length < 2) {
-    return <div className="text-sm text-gray-500 py-16 text-center">Loading activity…</div>;
-  }
-  const W = 560;
-  const H = 190;
-  const padL = 30;
-  const padR = 10;
-  const top = 18;
-  const base = 158;
-  const max = Math.max(1, ...data.map((d) => d.count));
-  const x = (i: number) => padL + (i * (W - padL - padR)) / (data.length - 1);
-  const y = (v: number) => base - (v / max) * (base - top);
-  const peak = data.reduce((acc, d, i) => (d.count > acc.count ? { count: d.count, i } : acc), { count: -1, i: 0 });
-  const line = data.map((d, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(d.count).toFixed(1)}`).join(' ');
-  const area = `${line} L${x(data.length - 1).toFixed(1)},${base} L${x(0).toFixed(1)},${base} Z`;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto text-foreground" role="img" aria-label="Posts created per month, last 12 months">
-      {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1={padL} x2={W - padR} y1={base - f * (base - top)} y2={base - f * (base - top)} stroke="var(--border)" strokeWidth="1" />
-      ))}
-      <path d={area} fill="currentColor" fillOpacity={0.1} stroke="none" />
-      <path d={line} fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx={x(peak.i)} cy={y(peak.count)} r="3" fill="currentColor" />
-      <text x={padL - 6} y={top + 4} textAnchor="end" fontSize="10" fill="currentColor" className="fill-gray-500 tabular-nums">
-        {max}
-      </text>
-      <text x={x(0)} y={H - 8} fontSize="10" fill="currentColor" className="fill-gray-500">
-        {formatMonth(data[0].month)}
-      </text>
-      <text x={x(data.length - 1)} y={H - 8} textAnchor="end" fontSize="10" fill="currentColor" className="fill-gray-500">
-        {formatMonth(data[data.length - 1].month)}
-      </text>
-    </svg>
-  );
-}
-
-/* Published vs drafts donut (SVG stroke arcs, monochrome). */
-export function Donut({ published, draft }: { published: number; draft: number }) {
-  const total = published + draft;
-  const R = 52;
-  const C = 2 * Math.PI * R;
-  const pubLen = total > 0 ? (published / total) * C : 0;
+export function SegmentedBar({
+  items,
+  label,
+}: {
+  items: { key: string; label: string; count: number; colorClass: string }[];
+  label: string;
+}) {
+  const total = items.reduce((sum, item) => sum + item.count, 0);
   return (
     <div>
-      <div className="relative w-[140px] mx-auto">
-        <svg viewBox="0 0 140 140" className="w-full h-auto text-foreground" role="img" aria-label={`${published} published, ${draft} drafts`}>
-          <circle cx="70" cy="70" r={R} fill="none" strokeWidth="18" stroke="currentColor" strokeOpacity={0.12} />
-          {total > 0 ? (
-            <>
-              <circle cx="70" cy="70" r={R} fill="none" strokeWidth="18" stroke="currentColor" strokeDasharray={`${pubLen} ${C - pubLen}`} transform="rotate(-90 70 70)" />
-              <circle cx="70" cy="70" r={R} fill="none" strokeWidth="18" strokeDasharray={`${C - pubLen} ${pubLen}`} strokeDashoffset={-pubLen} transform="rotate(-90 70 70)" className="stroke-gray-400" />
-            </>
-          ) : null}
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-black tracking-tighter tabular-nums">{total}</span>
-          <span className="text-[10px] tracking-widest uppercase text-gray-500">Posts</span>
-        </div>
+      <div
+        className="flex h-2.5 w-full rounded-[3px] bg-[var(--admin-surface-strong)] overflow-hidden gap-px"
+        role="img"
+        aria-label={label}
+      >
+        {total > 0
+          ? items
+              .filter((i) => i.count > 0)
+              .map((item) => (
+                <div
+                  key={item.key}
+                  className={`h-full ${item.colorClass}`}
+                  style={{ width: `${(item.count / total) * 100}%` }}
+                />
+              ))
+          : null}
       </div>
-      <div className="mt-4 space-y-1.5 text-xs tracking-widest uppercase">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 bg-foreground inline-block" aria-hidden="true" /> Published
-          </span>
-          <span className="tabular-nums">{published}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 bg-gray-400 inline-block" aria-hidden="true" /> Drafts
-          </span>
-          <span className="tabular-nums">{draft}</span>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3">
+        {items.map((item) => {
+          const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
+          return (
+            <div key={item.key} className="flex items-center gap-2 text-sm">
+              <span className={`size-2.5 rounded-[2px] shrink-0 ${item.colorClass}`} aria-hidden="true" />
+              <span className="text-[var(--admin-muted)]">{item.label}</span>
+              <span className="font-mono text-[13px] tabular-nums text-foreground font-medium">
+                {item.count}
+              </span>
+              {total > 0 ? (
+                <span className="font-mono text-xs tabular-nums text-[var(--admin-faint)]">
+                  {pct}%
+                </span>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-export function Widget({
-  title,
-  sub,
-  children,
-  className = '',
-}: {
-  title: string;
-  sub: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={`border border-gray-200 p-4 ${className}`}>
-      <header className="pb-3 border-b border-gray-200 mb-4">
-        <h2 className="text-xs tracking-widest uppercase">{title}</h2>
-        <p className="text-[10px] tracking-widest uppercase text-gray-500 mt-1">{sub}</p>
-      </header>
-      {children}
-    </section>
-  );
-}
-
-/* Live load sparkline — client-side samples polled every 5s; dashed line = load == cpu count. */
-export function LoadSparkline({ hist, cpu, heightClass = 'h-16' }: { hist: number[]; cpu: number | null; heightClass?: string }) {
-  if (hist.length < 2) {
-    return <div className="text-xs text-gray-500 py-3">Collecting live samples…</div>;
+/* Publishing activity bar chart (12 months, real database counts). */
+export function ActivityChart({ data }: { data: { month: string; count: number }[] }) {
+  if (data.length === 0) {
+    return <div className="text-sm text-[var(--admin-muted)] py-10 text-center">No activity data yet.</div>;
   }
-  const W = 300;
-  const H = 64;
-  const maxV = Math.max(cpu ?? 0, ...hist, 0.1);
-  const x = (i: number) => (i * W) / (hist.length - 1);
-  const y = (v: number) => H - 4 - (v / maxV) * (H - 12);
-  const line = hist.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const max = Math.max(1, ...data.map((d) => d.count));
+  const total = data.reduce((sum, d) => sum + d.count, 0);
+  const peak = Math.max(...data.map((d) => d.count));
+  const W = 600;
+  const H = 176;
+  const padL = 28;
+  const padR = 8;
+  const top = 16;
+  const base = 146;
+  const plotW = W - padL - padR;
+  const slotW = plotW / data.length;
+  const barW = Math.min(28, slotW * 0.62);
+  const yTicks = peak <= 1 ? [0, 1] : [0, Math.round(max / 2), max];
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={`w-full ${heightClass} text-foreground`} role="img" aria-label={`Load history, currently ${hist[hist.length - 1].toFixed(2)}`}>
-      <path d={`${line} L${W},${H} L0,${H} Z`} fill="currentColor" fillOpacity={0.1} stroke="none" />
-      {cpu ? (
-        <line x1="0" x2={W} y1={y(cpu)} y2={y(cpu)} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
-      ) : null}
-      <path d={line} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-    </svg>
+    <div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full h-auto"
+        role="img"
+        aria-label={`${total} posts created over the last ${data.length} months`}
+      >
+        {yTicks.map((tick) => {
+          const y = base - (tick / max) * (base - top);
+          return (
+            <g key={tick}>
+              <line
+                x1={padL}
+                x2={W - padR}
+                y1={y}
+                y2={y}
+                stroke="var(--admin-border)"
+                strokeWidth="1"
+              />
+              <text
+                x={padL - 8}
+                y={y + 3.5}
+                textAnchor="end"
+                fontSize="10"
+                className="fill-[var(--admin-faint)] font-mono tabular-nums"
+              >
+                {tick}
+              </text>
+            </g>
+          );
+        })}
+        {data.map((d, i) => {
+          const cx = padL + slotW * i + slotW / 2;
+          const h = d.count > 0 ? Math.max(4, (d.count / max) * (base - top)) : 0;
+          const isCurrent = i === data.length - 1;
+          const isPeak = peak > 0 && d.count === peak;
+          const showLabel = i === 0 || i === Math.floor(data.length / 2) || i === data.length - 1 || i % 3 === 0;
+          return (
+            <g key={d.month}>
+              {d.count > 0 ? (
+                <rect
+                  x={cx - barW / 2}
+                  y={base - h}
+                  width={barW}
+                  height={h}
+                  rx="2"
+                  fill={isPeak || isCurrent ? 'var(--signal)' : 'var(--foreground)'}
+                  fillOpacity={isPeak ? 0.92 : isCurrent ? 0.85 : 0.72}
+                >
+                  <title>{`${formatMonth(d.month)}: ${d.count} ${d.count === 1 ? 'post' : 'posts'}`}</title>
+                </rect>
+              ) : (
+                <rect
+                  x={cx - barW / 2}
+                  y={base - 2}
+                  width={barW}
+                  height={2}
+                  rx="1"
+                  fill="var(--admin-border)"
+                >
+                  <title>{`${formatMonth(d.month)}: 0 posts`}</title>
+                </rect>
+              )}
+              {showLabel ? (
+                <text
+                  x={cx}
+                  y={H - 8}
+                  textAnchor="middle"
+                  fontSize="10"
+                  className="fill-[var(--admin-faint)] font-mono"
+                >
+                  {formatMonth(d.month)}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
-/* Monochrome btop history chart with optional ceiling/threshold and peak/avg stats. */
+/* Monochrome + signal time-series chart with peak/avg footer. */
 export function MetricHistoryChart({
   values,
   label,
@@ -302,6 +569,7 @@ export function MetricHistoryChart({
   fixedMax,
   threshold,
   heightClass = 'h-16',
+  accent = false,
 }: {
   values: (number | null)[];
   label: string;
@@ -309,10 +577,15 @@ export function MetricHistoryChart({
   fixedMax?: number;
   threshold?: number | null;
   heightClass?: string;
+  accent?: boolean;
 }) {
   const clean = values.filter((v): v is number => v !== null && Number.isFinite(v));
   if (clean.length < 2) {
-    return <div className="text-[11px] text-gray-500 py-4">Collecting samples…</div>;
+    return (
+      <div className="text-xs text-[var(--admin-faint)] py-4 font-mono">
+        Collecting samples ({clean.length}/2)
+      </div>
+    );
   }
   const W = 320;
   const H = 64;
@@ -323,24 +596,98 @@ export function MetricHistoryChart({
   const y = (v: number) => H - 4 - (Math.min(maxV, Math.max(0, v)) / maxV) * (H - 10);
   const line = clean.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const fmt = (n: number) => (unit === '%' ? `${Math.round(n)}%` : `${n.toFixed(2)}${unit}`);
+  const strokeColor = accent ? 'var(--signal)' : 'var(--foreground)';
+
   return (
     <div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className={`w-full ${heightClass} text-foreground`}
+        className={`w-full ${heightClass}`}
         role="img"
         aria-label={`${label} history, latest ${fmt(clean[clean.length - 1])}`}
       >
-        <path d={`${line} L${W},${H} L0,${H} Z`} fill="currentColor" fillOpacity={0.1} stroke="none" />
+        <path d={`${line} L${W},${H} L0,${H} Z`} fill={strokeColor} fillOpacity={0.09} stroke="none" />
         {threshold && threshold <= maxV ? (
-          <line x1="0" x2={W} y1={y(threshold)} y2={y(threshold)} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
+          <line
+            x1="0"
+            x2={W}
+            y1={y(threshold)}
+            y2={y(threshold)}
+            stroke="var(--signal)"
+            strokeOpacity="0.6"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+            vectorEffect="non-scaling-stroke"
+          />
         ) : null}
-        <path d={line} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <path
+          d={line}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth="1.5"
+          vectorEffect="non-scaling-stroke"
+        />
       </svg>
-      <div className="flex justify-between text-[10px] tracking-widest uppercase text-gray-500 pt-1 tabular-nums">
+      <div className="flex justify-between text-xs font-mono text-[var(--admin-faint)] pt-1.5 tabular-nums">
         <span>Avg {fmt(avg)}</span>
         <span>Peak {fmt(peak)}</span>
+      </div>
+    </div>
+  );
+}
+
+/* Dual series chart for network RX/TX rates. */
+export function NetworkHistoryChart({
+  rx,
+  tx,
+  heightClass = 'h-16',
+}: {
+  rx: (number | null)[];
+  tx: (number | null)[];
+  heightClass?: string;
+}) {
+  const paired = rx
+    .map((r, i) => ({ r: r ?? 0, t: tx[i] ?? 0, ok: r != null || tx[i] != null }))
+    .filter((p) => p.ok);
+  if (paired.length < 2) {
+    return (
+      <div className="text-xs text-[var(--admin-faint)] py-4 font-mono">
+        Collecting samples ({paired.length}/2)
+      </div>
+    );
+  }
+  const W = 320;
+  const H = 64;
+  const peak = Math.max(1, ...paired.map((p) => Math.max(p.r, p.t)));
+  const x = (i: number) => (i * W) / (paired.length - 1);
+  const y = (v: number) => H - 4 - (Math.max(0, v) / peak) * (H - 10);
+  const rxLine = paired.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.r).toFixed(1)}`).join(' ');
+  const txLine = paired.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.t).toFixed(1)}`).join(' ');
+
+  return (
+    <div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        className={`w-full ${heightClass}`}
+        role="img"
+        aria-label={`Network throughput history, peak ${formatRate(peak)}`}
+      >
+        <path d={`${rxLine} L${W},${H} L0,${H} Z`} fill="var(--foreground)" fillOpacity={0.08} stroke="none" />
+        <path d={rxLine} fill="none" stroke="var(--foreground)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <path d={txLine} fill="none" stroke="var(--signal)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="flex items-center justify-between text-xs font-mono text-[var(--admin-faint)] pt-1.5 tabular-nums">
+        <span className="inline-flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-2.5 h-0.5 bg-foreground" aria-hidden="true" /> Down
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-2.5 h-0.5 bg-[var(--signal)]" aria-hidden="true" /> Up
+          </span>
+        </span>
+        <span>Peak {formatRate(peak)}</span>
       </div>
     </div>
   );

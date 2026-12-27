@@ -143,9 +143,57 @@ a {
 .prose :where(blockquote):not(:where([class~="not-prose"] *)) { border-left: 2px solid var(--foreground); padding-left: 1em; color: var(--muted); }
 .prose :where(img):not(:where([class~="not-prose"] *)) { border: 1px solid var(--border); }
 
-/* Widen main container for the multi-column btop admin shell while keeping public pages max-w-5xl */
-main:has([data-admin-shell]) {
-  max-width: 80rem;
+/* Admin workspace tokens and full-viewport layout (inherits warm paper palette). */
+.site-main:has([data-admin-shell]) {
+  max-width: none;
+  padding-inline: 0;
+}
+body:has([data-admin-shell]) > nav[aria-label="Primary"],
+body:has([data-admin-shell]) > footer {
+  display: none;
+}
+
+[data-admin-shell],
+[data-admin-login] {
+  --admin-bg: var(--background);
+  --admin-surface: color-mix(in srgb, var(--foreground) 3%, var(--background));
+  --admin-surface-strong: color-mix(in srgb, var(--foreground) 6%, var(--background));
+  --admin-border: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --admin-border-strong: color-mix(in srgb, var(--foreground) 28%, transparent);
+  --admin-muted: color-mix(in srgb, var(--foreground) 62%, var(--background));
+  --admin-faint: color-mix(in srgb, var(--foreground) 44%, var(--background));
+  --admin-ok: #067647;
+  --admin-ok-bg: color-mix(in srgb, #067647 10%, transparent);
+  --admin-warn: #b54708;
+  --admin-warn-bg: color-mix(in srgb, #b54708 10%, transparent);
+  --admin-danger: #b42318;
+  --admin-danger-bg: color-mix(in srgb, #b42318 9%, transparent);
+  --admin-danger-border: color-mix(in srgb, #b42318 30%, transparent);
+  font-family: var(--font-display), system-ui, sans-serif;
+  color: var(--foreground);
+}
+
+.dark [data-admin-shell],
+.dark [data-admin-login] {
+  --admin-surface: color-mix(in srgb, var(--foreground) 4%, var(--background));
+  --admin-surface-strong: color-mix(in srgb, var(--foreground) 8%, var(--background));
+  --admin-border: color-mix(in srgb, var(--foreground) 13%, transparent);
+  --admin-border-strong: color-mix(in srgb, var(--foreground) 26%, transparent);
+  --admin-muted: color-mix(in srgb, var(--foreground) 64%, var(--background));
+  --admin-faint: color-mix(in srgb, var(--foreground) 44%, var(--background));
+  --admin-ok: #47cd89;
+  --admin-ok-bg: color-mix(in srgb, #47cd89 14%, transparent);
+  --admin-warn: #fdb022;
+  --admin-warn-bg: color-mix(in srgb, #fdb022 14%, transparent);
+  --admin-danger: #f97066;
+  --admin-danger-bg: color-mix(in srgb, #f97066 13%, transparent);
+  --admin-danger-border: color-mix(in srgb, #f97066 34%, transparent);
+}
+
+[data-admin-shell] :focus-visible,
+[data-admin-login] :focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
 }
 
 
