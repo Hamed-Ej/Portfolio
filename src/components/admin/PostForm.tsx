@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ArrowLeft, Eye, Save, Upload, X } from 'lucide-react';
 import { MarkdownEditor } from './MarkdownEditor';
-import { getCsrf } from './ui';
+import { Notice, PageHeader, btnPrimary, btnSecondary, getCsrf, inputCls } from './ui';
 import { slugify } from '@/lib/utils';
 
 function isSafeCoverUrl(value: string): boolean {
@@ -37,6 +38,7 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [savedAt, setSavedAt] = useState<string>('');
   // undefined while checking storage, null when autosave can resume.
   const [savedDraft, setSavedDraft] = useState<PostFormInitial | null>();
   const router = useRouter();
@@ -63,7 +65,6 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
   }, [draftKey]);
 
   useEffect(() => {
-    // Keep the stored copy intact until the author resolves the recovery prompt.
     if (savedDraft !== null || saving) return;
     const id = setTimeout(() => {
       try {
@@ -73,12 +74,29 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
           draftKey,
           JSON.stringify({ title, slug, excerpt, content_md: content, cover_image: cover, status, lang }),
         );
+        setSavedAt(
+          new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+        );
       } catch {
         // ignore quota errors
       }
-    }, 400);
+    }, 500);
     return () => clearTimeout(id);
   }, [draftKey, savedDraft, saving, title, slug, excerpt, content, cover, status, lang]);
+
+  // Ctrl+S / Cmd+S shortcut to save
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!uploading && !saving && savedDraft === null && title.trim()) {
+          save();
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   function restoreDraft() {
     if (!savedDraft) return;
@@ -119,12 +137,12 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
         headers: { 'X-CSRF-Token': getCsrf() },
         body: fd,
       });
-      if (res.status === 401) throw new Error('Session expired — please sign in again');
+      if (res.status === 401) throw new Error('Session expired. Please sign in again.');
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      if (!res.ok) throw new Error(data.error || 'Upload failed.');
       setCover(data.url);
-    } catch (e: any) {
-      setErr(e.message || 'Upload error');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Upload error.');
     } finally {
       setUploading(false);
     }
@@ -144,9 +162,9 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
         body: JSON.stringify(payload),
       });
-      if (res.status === 401) throw new Error('Session expired — please sign in again');
+      if (res.status === 401) throw new Error('Session expired. Please sign in again.');
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Save failed (${res.status})`);
+      if (!res.ok) throw new Error(data.error || `Save failed (${res.status}).`);
       try {
         localStorage.removeItem(draftKey);
       } catch {
@@ -154,112 +172,277 @@ export function PostForm({ initial, mode }: { initial: PostFormInitial; mode: 'n
       }
       router.push('/admin/posts');
       router.refresh();
-    } catch (e: any) {
-      setErr(e.message || 'Save error');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Save error.');
       setSaving(false);
     }
   }
 
+  const coverValid = isSafeCoverUrl(cover);
+
   return (
-    <div className="py-6 max-w-4xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-3xl font-black tracking-tighter uppercase">{mode === 'new' ? '// NEW_POST' : '// EDIT_POST'}</h1>
-        {mode === 'edit' && initial.id ? (
-          <Link href={`/admin/preview/${initial.id}`} className="border border-gray-200 px-3 py-1.5 text-[10px] tracking-widest uppercase hover:border-foreground">
-            Preview →
-          </Link>
-        ) : null}
-      </div>
+    <div>
+      <PageHeader
+        title={mode === 'new' ? 'New post' : 'Edit post'}
+        description={
+          savedAt
+            ? `Autosaved locally at ${savedAt}`
+            : 'Drafts remain private until published. Press Ctrl+S to save.'
+        }
+        actions={
+          <>
+            <Link href="/admin/posts" className={btnSecondary}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              Posts
+            </Link>
+            {mode === 'edit' && initial.id ? (
+              <Link href={`/admin/preview/${initial.id}`} className={btnSecondary}>
+                <Eye size={15} aria-hidden="true" />
+                Preview
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              onClick={save}
+              disabled={saving || uploading || savedDraft !== null || !title.trim()}
+              className={btnPrimary}
+            >
+              <Save size={15} aria-hidden="true" />
+              {saving
+                ? 'Saving...'
+                : uploading
+                  ? 'Uploading...'
+                  : status === 'draft'
+                    ? 'Save draft'
+                    : mode === 'new'
+                      ? 'Publish'
+                      : 'Save changes'}
+            </button>
+          </>
+        }
+      />
 
       {savedDraft ? (
-        <div className="border border-foreground px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <span className="tracking-widest uppercase">Unsaved local draft found for this form.</span>
-          <div className="flex gap-2">
-            <button type="button" onClick={restoreDraft} className="bg-foreground text-background px-3 py-1 text-[10px] tracking-widest uppercase hover:opacity-90">
-              Restore
-            </button>
-            <button type="button" onClick={dismissDraft} className="border border-gray-200 px-3 py-1 text-[10px] tracking-widest uppercase hover:border-foreground">
-              Dismiss
-            </button>
-          </div>
+        <div className="mb-5">
+          <Notice tone="warn">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>An unsaved local draft was found for this post.</span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={restoreDraft} className={`${btnPrimary} py-1 px-2.5 text-xs`}>
+                  Restore draft
+                </button>
+                <button type="button" onClick={dismissDraft} className={`${btnSecondary} py-1 px-2.5 text-xs`}>
+                  Discard
+                </button>
+              </div>
+            </div>
+          </Notice>
         </div>
       ) : null}
 
-      <div className="space-y-6 border border-foreground p-6 bg-background">
-        <div>
-          <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Title</label>
-          <input value={title} onChange={(e) => onTitleChange(e.target.value)} placeholder="My first post about systems" className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" />
+      {err ? (
+        <div className="mb-5">
+          <Notice tone="danger" onDismiss={() => setErr('')}>
+            {err}
+          </Notice>
         </div>
+      ) : null}
 
-        <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+        {/* Main editor column */}
+        <div className="space-y-5 min-w-0">
           <div>
-            <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Slug {autoSlug ? '(auto)' : ''}</label>
-            <div className="flex gap-2">
-              <input value={slug} onChange={(e) => { setSlug(e.target.value); setAutoSlug(false); }} placeholder="my-first-post" className="flex-1 border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground font-mono" />
-              <button type="button" onClick={() => setAutoSlug(!autoSlug)} className="border border-gray-200 px-2 text-xs tracking-widest uppercase hover:bg-foreground hover:text-background">{autoSlug ? 'Auto' : 'Manual'}</button>
-            </div>
-          </div>
-          <div>
-            <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Language</label>
-            <select value={lang} onChange={(e) => setLang(e.target.value)} className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none">
-              <option value="en">English — LTR</option>
-              <option value="fa">فارسی — RTL (Lalezar)</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Status</label>
-            <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none">
-              <option value="draft">Draft — private</option>
-              <option value="published">Published — public</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Excerpt (140 chars, auto if empty)</label>
-          <input value={excerpt} onChange={(e) => setExcerpt(e.target.value)} placeholder="One-line summary…" className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" maxLength={300} />
-        </div>
-
-        <div>
-          <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Cover Image</label>
-          <div className="flex gap-2">
-            <input value={cover} onChange={(e) => setCover(e.target.value)} placeholder="https://... or /uploads/xxx.webp" className="flex-1 border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" />
-            <label className="border border-gray-200 px-3 py-2 text-xs tracking-widest uppercase hover:bg-foreground hover:text-background cursor-pointer">
-              {uploading ? 'Uploading…' : 'Upload'}
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0])} disabled={uploading} />
+            <label htmlFor="post-title" className="block text-sm font-medium text-foreground mb-1.5">
+              Title
             </label>
+            <input
+              id="post-title"
+              value={title}
+              onChange={(e) => onTitleChange(e.target.value)}
+              dir={lang === 'fa' ? 'rtl' : 'ltr'}
+              placeholder={lang === 'fa' ? 'عنوان نوشته' : 'Post title'}
+              className={`${inputCls} text-base font-semibold py-2.5 ${lang === 'fa' ? 'font-lalezar font-normal text-lg' : ''}`}
+            />
           </div>
-          {cover ? (
-            <div className="mt-2 text-xs text-gray-500 break-all">
-              Preview:{' '}
-              {isSafeCoverUrl(cover) ? (
-                <a href={cover.trim()} target="_blank" rel="noopener noreferrer" className="underline">{cover.trim()}</a>
-              ) : (
-                <span>invalid URL (only /uploads/… or http(s):// allowed)</span>
-              )}
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label htmlFor="post-excerpt" className="text-sm font-medium text-foreground">
+                Excerpt
+              </label>
+              <span className="text-xs font-mono tabular-nums text-[var(--admin-faint)]">
+                {excerpt.length} / 300
+              </span>
             </div>
-          ) : null}
-        </div>
-
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <label className="text-xs tracking-widest uppercase text-gray-500">Content (Markdown)</label>
-            <span className={`text-[11px] px-2 py-0.5 border ${lang === 'fa' ? 'bg-foreground text-background border-foreground' : 'border-gray-200 text-gray-400'}`}>{lang === 'fa' ? 'RTL • فارسی — Lalezar' : 'LTR • English'}</span>
+            <textarea
+              id="post-excerpt"
+              value={excerpt}
+              onChange={(e) => setExcerpt(e.target.value)}
+              dir={lang === 'fa' ? 'rtl' : 'ltr'}
+              placeholder="Short summary for the blog index and link previews (auto-generated if empty)"
+              maxLength={300}
+              rows={2}
+              className={`${inputCls} resize-y ${lang === 'fa' ? 'font-lalezar text-[15px]' : ''}`}
+            />
           </div>
-          <MarkdownEditor value={content} onChange={setContent} placeholder={lang === 'fa' ? '# سلام&#10;&#10;اینجا بنویسید...' : '# Hello&#10;&#10;Start writing...'} dir={lang === 'fa' ? 'rtl' : 'ltr'} />
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <span className="text-sm font-medium text-foreground">Content</span>
+              <span className="text-xs text-[var(--admin-muted)]">
+                {lang === 'fa' ? 'Persian (RTL, Lalezar)' : 'English (LTR)'}
+              </span>
+            </div>
+            <MarkdownEditor
+              value={content}
+              onChange={setContent}
+              placeholder={lang === 'fa' ? '# سلام\n\nاینجا بنویسید...' : '# Heading\n\nStart writing...'}
+              dir={lang === 'fa' ? 'rtl' : 'ltr'}
+            />
+          </div>
         </div>
 
-        {err ? <div className="text-sm text-red-600 dark:text-red-400 border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-3">{err}</div> : null}
+        {/* Sticky settings sidebar */}
+        <aside className="rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 space-y-5 lg:sticky lg:top-6">
+          <div>
+            <label htmlFor="post-status" className="block text-sm font-medium text-foreground mb-1.5">
+              Status
+            </label>
+            <select
+              id="post-status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className={`${inputCls} cursor-pointer`}
+            >
+              <option value="draft">Draft (private)</option>
+              <option value="published">Published (public)</option>
+            </select>
+          </div>
 
-        <div className="flex gap-3">
-          <button onClick={save} disabled={saving || uploading || savedDraft !== null || !title.trim()} className="bg-foreground text-background px-6 py-2 text-xs tracking-widest uppercase hover:opacity-90 disabled:opacity-50">
-            {saving ? 'Saving…' : uploading ? 'Uploading…' : status === 'draft' ? 'Save draft' : mode === 'new' ? 'Publish' : 'Save'}
-          </button>
-          <button type="button" onClick={() => router.push('/admin')} className="border border-gray-200 px-6 py-2 text-xs tracking-widest uppercase hover:border-foreground">
-            Cancel
-          </button>
-        </div>
-        <div className="text-[11px] tracking-widest uppercase text-gray-400">Drafts are only visible in admin. Published posts appear at /blog and /blog/[slug].</div>
+          <div>
+            <label htmlFor="post-lang" className="block text-sm font-medium text-foreground mb-1.5">
+              Language
+            </label>
+            <select
+              id="post-lang"
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              className={`${inputCls} cursor-pointer`}
+            >
+              <option value="en">English (LTR)</option>
+              <option value="fa">Persian / فارسی (RTL)</option>
+            </select>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label htmlFor="post-slug" className="text-sm font-medium text-foreground">
+                URL slug
+              </label>
+              <button
+                type="button"
+                onClick={() => setAutoSlug((v) => !v)}
+                className="text-xs font-medium text-[var(--admin-muted)] hover:text-foreground underline underline-offset-4 cursor-pointer"
+              >
+                {autoSlug ? 'Auto from title' : 'Manual'}
+              </button>
+            </div>
+            <input
+              id="post-slug"
+              value={slug}
+              onChange={(e) => {
+                setSlug(e.target.value);
+                setAutoSlug(false);
+              }}
+              placeholder="my-post-slug"
+              className={`${inputCls} font-mono text-[13px]`}
+            />
+            <p className="mt-1.5 text-xs font-mono text-[var(--admin-faint)] truncate">
+              /blog/{slug || '...'}
+            </p>
+          </div>
+
+          <div className="pt-4 border-t border-[var(--admin-border)]">
+            <label htmlFor="post-cover" className="block text-sm font-medium text-foreground mb-1.5">
+              Cover image
+            </label>
+            <div className="space-y-2">
+              <input
+                id="post-cover"
+                value={cover}
+                onChange={(e) => setCover(e.target.value)}
+                placeholder="/uploads/... or https://..."
+                className={`${inputCls} font-mono text-xs`}
+              />
+              <div className="flex items-center gap-2">
+                <label className={`${btnSecondary} flex-1 text-xs py-1.5`}>
+                  <Upload size={14} aria-hidden="true" />
+                  <span>{uploading ? 'Uploading...' : 'Upload image'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) uploadFile(f);
+                      e.target.value = '';
+                    }}
+                    disabled={uploading}
+                  />
+                </label>
+                {cover ? (
+                  <button
+                    type="button"
+                    onClick={() => setCover('')}
+                    aria-label="Remove cover image"
+                    className={`${btnSecondary} px-2.5 py-1.5 text-xs`}
+                  >
+                    <X size={14} />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {cover ? (
+              coverValid ? (
+                <div className="mt-3 rounded-[7px] border border-[var(--admin-border)] overflow-hidden bg-background">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={cover.trim()} alt="Cover preview" className="w-full aspect-[16/9] object-cover" />
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-[var(--admin-danger)]">
+                  Use a /uploads/... path or an http(s):// URL.
+                </p>
+              )
+            ) : null}
+          </div>
+
+          <div className="pt-4 border-t border-[var(--admin-border)] flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={save}
+              disabled={saving || uploading || savedDraft !== null || !title.trim()}
+              className={`${btnPrimary} w-full`}
+            >
+              {saving
+                ? 'Saving...'
+                : uploading
+                  ? 'Uploading...'
+                  : status === 'draft'
+                    ? 'Save draft'
+                    : mode === 'new'
+                      ? 'Publish'
+                      : 'Save changes'}
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push('/admin/posts')}
+              className={`${btnSecondary} w-full`}
+            >
+              Cancel
+            </button>
+          </div>
+        </aside>
       </div>
     </div>
   );

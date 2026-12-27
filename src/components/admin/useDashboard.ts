@@ -98,7 +98,7 @@ function busyPct(
 /**
  * Dashboard stats, polled every `pollMs` (paused while the tab is hidden).
  * Derives live per-core CPU % and network rates from consecutive samples,
- * plus a rolling load-history buffer for sparklines.
+ * plus rolling history buffers for charts.
  */
 export function useLiveDashboard(pollMs = 5000) {
   const router = useRouter();
@@ -108,6 +108,8 @@ export function useLiveDashboard(pollMs = 5000) {
   const [hist, setHist] = useState<number[]>([]);
   const [cpuHist, setCpuHist] = useState<number[]>([]);
   const [memHist, setMemHist] = useState<number[]>([]);
+  const [rxHist, setRxHist] = useState<number[]>([]);
+  const [txHist, setTxHist] = useState<number[]>([]);
   const [cpuPerCore, setCpuPerCore] = useState<number[] | null>(null);
   const [cpuOverall, setCpuOverall] = useState<number | null>(null);
   const [netRates, setNetRates] = useState<{ rx: number; tx: number } | null>(null);
@@ -129,7 +131,7 @@ export function useLiveDashboard(pollMs = 5000) {
           return;
         }
         if (!res.ok) {
-          if (first) setDashErr('Server / site info unavailable');
+          if (first) setDashErr('Server and site info are unavailable.');
           return;
         }
         const d = (await res.json()) as DashboardData;
@@ -157,15 +159,16 @@ export function useLiveDashboard(pollMs = 5000) {
         if (p && p.net && d.server.network) {
           const dt = (nowMs - p.t) / 1000;
           if (dt > 0) {
-            setNetRates({
-              rx: Math.max(0, (d.server.network.rx_bytes - p.net.rx_bytes) / dt),
-              tx: Math.max(0, (d.server.network.tx_bytes - p.net.tx_bytes) / dt),
-            });
+            const rx = Math.max(0, (d.server.network.rx_bytes - p.net.rx_bytes) / dt);
+            const tx = Math.max(0, (d.server.network.tx_bytes - p.net.tx_bytes) / dt);
+            setNetRates({ rx, tx });
+            setRxHist((h) => [...h.slice(-39), rx]);
+            setTxHist((h) => [...h.slice(-39), tx]);
           }
         }
         prev.current = { cpu: d.server.cpu_times ?? {}, net: d.server.network, t: nowMs };
       } catch {
-        if (first && !cancelled) setDashErr('Server / site info unavailable');
+        if (first && !cancelled) setDashErr('Could not reach the backend API.');
       } finally {
         if (first && !cancelled) setLoading(false);
       }
@@ -189,6 +192,8 @@ export function useLiveDashboard(pollMs = 5000) {
     hist,
     cpuHist,
     memHist,
+    rxHist,
+    txHist,
     cpuPerCore,
     cpuOverall,
     netRates,
@@ -212,7 +217,7 @@ export function useMetricHistory(range: 'live' | '1h' | '24h') {
         const data = await res.json();
         if (!cancelled && Array.isArray(data.samples)) setSamples(data.samples);
       } catch {
-        // leave prior samples intact on transient errors
+        // keep prior samples intact on transient errors
       } finally {
         if (first && !cancelled) setLoading(false);
       }

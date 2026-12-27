@@ -1,11 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { Logo } from '@/components/Logo';
+import { Notice, btnPrimary, inputCls } from '@/components/admin/ui';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -23,35 +28,93 @@ export default function LoginPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(data.error || 'Login failed');
+        setErr(data.error || 'Invalid username or password.');
         setLoading(false);
         return;
       }
       router.push('/admin');
       router.refresh();
-    } catch (e: any) {
-      setErr(e.message || 'Network error');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Network error');
       setLoading(false);
     }
   }
 
   return (
-    <div className="py-24 max-w-md mx-auto">
-      <h1 className="text-3xl font-black tracking-tighter mb-8">// ADMIN_LOGIN</h1>
-      <form onSubmit={submit} className="border border-foreground p-6 space-y-4 bg-background">
-        <div>
-          <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Username</label>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} required className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" placeholder="admin" />
+    <div data-admin-login="" className="min-h-[calc(100vh-var(--header-height)-12rem)] flex items-center justify-center py-12 px-4">
+      <div className="w-full max-w-sm">
+        <div className="flex items-center gap-3 mb-6">
+          <Logo size={28} />
+          <div>
+            <h1 className="text-xl font-bold tracking-[-0.02em] leading-tight">Sign in</h1>
+            <p className="text-sm text-[var(--admin-muted)]">ejbari.me admin workspace</p>
+          </div>
         </div>
-        <div>
-          <label className="text-xs tracking-widest uppercase text-gray-500 block mb-1">Password</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full border border-gray-200 bg-background px-3 py-2 text-sm outline-none focus:border-foreground" placeholder="••••••••" />
+
+        <form
+          onSubmit={submit}
+          className="rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 space-y-4"
+        >
+          <div>
+            <label htmlFor="login-username" className="block text-sm font-medium text-foreground mb-1.5">
+              Username
+            </label>
+            <input
+              id="login-username"
+              name="username"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+              className={inputCls}
+              placeholder="admin"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="login-password" className="block text-sm font-medium text-foreground mb-1.5">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className={`${inputCls} pr-10`}
+                placeholder="Enter password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--admin-muted)] hover:text-foreground cursor-pointer"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </div>
+
+          {err ? <Notice tone="danger">{err}</Notice> : null}
+
+          <button type="submit" disabled={loading} className={`${btnPrimary} w-full`}>
+            {loading ? 'Signing in...' : 'Sign in'}
+          </button>
+        </form>
+
+        <div className="mt-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-sm text-[var(--admin-muted)] hover:text-foreground"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back to ejbari.me
+          </Link>
         </div>
-        {err ? <div className="text-sm text-red-600 dark:text-red-400 border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-2">{err}</div> : null}
-        <button disabled={loading} className="w-full bg-foreground text-background py-2 text-xs tracking-widest uppercase hover:opacity-90 disabled:opacity-50">
-          {loading ? 'Signing in…' : 'Sign In'}
-        </button>
-      </form>
+      </div>
     </div>
   );
 }

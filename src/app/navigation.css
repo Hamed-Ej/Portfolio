@@ -1,7 +1,8 @@
 .route-pulse { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .page-content:not(:has(.portfolio-home)), .rpdf-shell > main { animation: reveal-page .48s cubic-bezier(.2,.72,.17,1) backwards; }
-  .page-arrival:has(.portfolio-home) .route-pulse { display: none; }
+  .page-content:not(:has(.portfolio-home)):not(:has([data-admin-shell])), .rpdf-shell > main { animation: reveal-page .48s cubic-bezier(.2,.72,.17,1) backwards; }
+  .page-arrival:has(.portfolio-home) .route-pulse,
+  .page-arrival:has([data-admin-shell]) .route-pulse { display: none; }
   .route-pulse {
     display: block;
     position: fixed;

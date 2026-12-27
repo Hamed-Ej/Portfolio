@@ -3,7 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { getCsrf } from '@/components/admin/ui';
+import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react';
+import {
+  LangBadge,
+  Notice,
+  StatusBadge,
+  btnPrimary,
+  btnSecondary,
+  getCsrf,
+} from '@/components/admin/ui';
 import { isRTL, type Post } from '@/lib/blog';
 
 export default function AdminPostPreview() {
@@ -17,7 +25,7 @@ export default function AdminPostPreview() {
     let cancelled = false;
     async function load() {
       if (!/^\d+$/.test(params.id || '')) {
-        setErr('Invalid post ID');
+        setErr('Invalid post ID.');
         return;
       }
       try {
@@ -28,13 +36,13 @@ export default function AdminPostPreview() {
           return;
         }
         if (!res.ok) {
-          setErr('Failed to load post');
+          setErr('Failed to load post.');
           return;
         }
         const data = (await res.json()) as Post;
         if (!cancelled) setPost(data);
       } catch {
-        if (!cancelled) setErr('Failed to load post');
+        if (!cancelled) setErr('Failed to load post.');
       }
     }
     load();
@@ -58,64 +66,112 @@ export default function AdminPostPreview() {
         router.push('/admin/login');
         return;
       }
-      if (res.ok) {
-        const updated = await res.json();
-        setPost((prev) => (prev ? { ...prev, status: updated.status, published_at: updated.published_at } : prev));
+      if (!res.ok) {
+        setErr('Could not update post status.');
+        return;
       }
+      const updated = await res.json();
+      setPost((prev) =>
+        prev ? { ...prev, status: updated.status, published_at: updated.published_at } : prev,
+      );
     } finally {
       setToggling(false);
     }
   }
 
-  if (err) return <div className="py-12 text-sm text-red-600">{err}</div>;
-  if (!post) return <div className="py-12 text-sm text-gray-500">Loading preview…</div>;
+  if (err && !post) {
+    return (
+      <div className="max-w-xl py-8">
+        <Notice tone="danger">{err}</Notice>
+      </div>
+    );
+  }
+  if (!post) {
+    return <div className="py-12 text-sm text-[var(--admin-muted)]">Loading preview...</div>;
+  }
 
   const rtl = isRTL(post);
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-gray-200 px-4 py-3 mb-8">
-        <div className="flex items-center gap-3">
-          <span className={post.status === 'draft' ? 'bg-foreground text-background px-2 py-0.5 text-[10px] tracking-widest uppercase' : 'border border-foreground px-2 py-0.5 text-[10px] tracking-widest uppercase'}>
-            {post.status === 'draft' ? 'Draft preview' : 'Published preview'}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-4 py-3 mb-8">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <StatusBadge
+            status={post.status === 'published' ? 'published' : 'draft'}
+            label={post.status === 'published' ? 'Published preview' : 'Draft preview'}
+          />
+          <LangBadge lang={post.lang} />
+          <span className="font-mono text-xs text-[var(--admin-muted)] truncate">
+            /blog/{post.slug}
           </span>
-          <span className="text-xs text-gray-500 truncate">/{post.slug}</span>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/posts" className="border border-gray-200 px-3 py-1.5 text-[10px] tracking-widest uppercase hover:border-foreground">
-            ← Posts
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/posts" className={`${btnSecondary} py-1.5 text-xs`}>
+            <ArrowLeft size={14} aria-hidden="true" />
+            Posts
           </Link>
-          <Link href={`/admin/edit/${post.id}`} className="border border-gray-200 px-3 py-1.5 text-[10px] tracking-widest uppercase hover:border-foreground">
+          <Link href={`/admin/edit/${post.id}`} className={`${btnSecondary} py-1.5 text-xs`}>
+            <Pencil size={14} aria-hidden="true" />
             Edit
           </Link>
           <button
             type="button"
             onClick={toggleStatus}
             disabled={toggling}
-            className="bg-foreground text-background px-3 py-1.5 text-[10px] tracking-widest uppercase hover:opacity-90 disabled:opacity-50"
+            className={`${btnPrimary} py-1.5 text-xs`}
           >
-            {toggling ? 'Updating…' : post.status === 'published' ? 'Unpublish' : 'Publish'}
+            {toggling ? 'Updating...' : post.status === 'published' ? 'Unpublish' : 'Publish'}
           </button>
           {post.status === 'published' ? (
-            <Link href={`/blog/${post.slug}`} target="_blank" className="border border-gray-200 px-3 py-1.5 text-[10px] tracking-widest uppercase hover:border-foreground">
-              Public link →
+            <Link
+              href={`/blog/${post.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${btnSecondary} py-1.5 text-xs`}
+            >
+              <ExternalLink size={14} aria-hidden="true" />
+              Public link
             </Link>
           ) : null}
         </div>
       </div>
 
-      <article className="max-w-3xl" dir={rtl ? 'rtl' : 'ltr'} lang={rtl ? 'fa' : 'en'}>
-        <div className="text-xs tracking-widest uppercase text-gray-400 mb-3">
-          {post.published_at ? new Date(post.published_at).toLocaleDateString(rtl ? 'fa-IR' : 'en-US', { dateStyle: 'long' }) : 'Unpublished draft'} {rtl ? '• فارسی' : ''}
+      {err ? (
+        <div className="mb-6">
+          <Notice tone="danger" onDismiss={() => setErr('')}>
+            {err}
+          </Notice>
         </div>
-        <h1 className={`text-4xl md:text-5xl font-black tracking-tighter mb-4 ${rtl ? 'font-lalezar font-normal leading-tight' : ''}`}>
+      ) : null}
+
+      <article className="max-w-3xl mx-auto" dir={rtl ? 'rtl' : 'ltr'} lang={rtl ? 'fa' : 'en'}>
+        <div className="text-sm text-[var(--admin-muted)] mb-3">
+          {post.published_at
+            ? new Date(post.published_at).toLocaleDateString(rtl ? 'fa-IR' : 'en-US', {
+                dateStyle: 'long',
+              })
+            : 'Unpublished draft'}
+        </div>
+        <h1
+          className={`text-3xl sm:text-5xl font-bold tracking-[-0.04em] leading-tight mb-4 ${
+            rtl ? 'font-lalezar font-normal' : ''
+          }`}
+        >
           {post.title}
         </h1>
-        <p className={`text-gray-500 dark:text-gray-400 border-foreground mb-8 ${rtl ? 'font-lalezar text-xl leading-relaxed border-r-2 border-l-0 pr-6' : 'border-l-2 pl-6'}`}>
-          {post.excerpt}
-        </p>
+        {post.excerpt ? (
+          <p
+            className={`text-lg text-[var(--admin-muted)] border-[var(--signal)] mb-8 ${
+              rtl
+                ? 'font-lalezar leading-relaxed border-r-2 pr-5'
+                : 'border-l-2 pl-5'
+            }`}
+          >
+            {post.excerpt}
+          </p>
+        ) : null}
         {post.cover_image ? (
-          <div className="mb-8 border border-foreground overflow-hidden">
+          <div className="mb-8 rounded-[10px] border border-[var(--admin-border)] overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={post.cover_image} alt={post.title} className="w-full" />
           </div>
