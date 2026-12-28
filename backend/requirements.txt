@@ -9,5 +9,5 @@ alembic==1.20.1
 PyJWT==2.15.1
 argon2-cffi==25.1.0
 python-slugify==9.2.1
-markdown==3.11.4
+markdown==3.11.5
 bleach==6.4.0
